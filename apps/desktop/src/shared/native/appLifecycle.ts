@@ -18,6 +18,16 @@ export async function currentAppVersion(): Promise<string> {
   return hasNativeAppLifecycle() ? getVersion() : "dev";
 }
 
+export interface VersionDiagnostics {
+  version: string;
+  executablePath: string | null;
+  updateRepository: string | null;
+}
+
+export function readVersionDiagnostics(): Promise<VersionDiagnostics> {
+  return invoke("version_diagnostics");
+}
+
 export async function readAutostart(): Promise<boolean> {
   return isEnabled();
 }

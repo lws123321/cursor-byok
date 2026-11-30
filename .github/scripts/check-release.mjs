@@ -21,7 +21,7 @@ for (const [name, actual] of Object.entries({
   "package-lock.json root package": lock.packages[""].version,
   "tauri.conf.json": tauri.version,
   "src-tauri/Cargo.toml": read("apps/desktop/src-tauri/Cargo.toml").match(/^version = "([^"]+)"/m)?.[1],
-  "Cargo.lock desktop package": read("Cargo.lock").match(/name = "cursor-byok-desktop"\nversion = "([^"]+)"/)?.[1],
+  "Cargo.lock desktop package": read("Cargo.lock").match(/name = "cursor-byok-desktop"\r?\nversion = "([^"]+)"/)?.[1],
 })) {
   assert.equal(actual, version, `${name} version must match ${version}`);
 }

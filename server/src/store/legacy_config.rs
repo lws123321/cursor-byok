@@ -113,7 +113,11 @@ impl Store {
             .filter(|model| !model.existing)
             .map(|model| model.input)
             .collect::<Vec<_>>();
-        let imported = self.create_models_if_missing(&missing).await?;
+        let imported = if missing.is_empty() {
+            0
+        } else {
+            self.create_models(&missing, true).await?.len()
+        };
         Ok(LegacyModelImportOutcome {
             imported,
             skipped: total - imported,

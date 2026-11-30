@@ -257,6 +257,7 @@ pub fn run() -> ExitCode {
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             open_terminal_with_command,
+            crate::update::version_diagnostics,
             crate::update::check_portable_update,
             crate::update::install_portable_update,
             set_dock_icon_visible,

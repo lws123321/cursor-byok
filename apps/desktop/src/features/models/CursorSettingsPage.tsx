@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { api, configuredPluginModels, type Model, type ModelInput } from "../../shared/api";
 import { CursorCaGate, CursorCaProvider, CursorModelGate, CursorModelProvider } from "./CursorGates";
 import { CursorModelCards, cursorModelGroups, type CursorModelGroup, type CursorModelGrouping } from "./CursorModelCards";
-import { CursorModelEditor, emptyCursorModelDraft, type CursorModelDraft } from "./CursorModelEditor";
+import { CursorModelEditor, emptyCursorModelDraft, matchedPresetModels, type CursorModelDraft } from "./CursorModelEditor";
+import { reconcileDiscoveredModels, selectedModelInputs, type DiscoveryGroups } from "./batchModels";
 import { CursorModelTestResult, type CursorModelTestState } from "./CursorModelTestResult";
+import { countBatchOutcomes, failedBatchTargets, ModelTestScheduler, type BatchTestResults, type ModelTestOutcome } from "./modelTestScheduler";
 import styles from "./CursorSettings.module.scss";
 import { PageContent } from "../../shell/layout/PageContent";
 import { LegacyModelImport } from "./LegacyModelImport";
@@ -27,7 +29,17 @@ export function CursorSettingsPage() {
   const [draft, setDraft] = useState<CursorModelDraft | null>(null);
   const [editing, setEditing] = useState<Model | null>(null);
   const [modelOptions, setModelOptions] = useState<string[]>([]);
+  const [discovery, setDiscovery] = useState<DiscoveryGroups | null>(null);
+  const [selected, setSelected] = useState<string[] | null>(null);
+  const discoveryVersion = useRef(0);
   const [discovering, setDiscovering] = useState(false);
+  const resetDiscovery = () => {
+    discoveryVersion.current++;
+    setDiscovering(false);
+    setModelOptions([]);
+    setDiscovery(null);
+    setSelected(null);
+  };
   const [caCommand, setCaCommand] = useState<string | null>(null);
   const [waitingForCaRefresh, setWaitingForCaRefresh] = useState(false);
   const [deleting, setDeleting] = useState<Model | null>(null);
@@ -36,13 +48,20 @@ export function CursorSettingsPage() {
   const [modelTestResults, setModelTestResults] = useState<Map<string, CursorModelTestState>>(() => new Map());
   const [savingAndTesting, setSavingAndTesting] = useState(false);
   const [batchTesting, setBatchTesting] = useState(false);
+  const [lastBatch, setLastBatch] = useState<BatchTestResults | null>(null);
   const [grouping, setGrouping] = useState<CursorModelGrouping>("flat");
   const [settingsGroup, setSettingsGroup] = useState<CursorModelGroup | null>(null);
   const [groupNameDraft, setGroupNameDraft] = useState("");
   const [groupBaseUrlDraft, setGroupBaseUrlDraft] = useState("");
   const [groupApiKeyDraft, setGroupApiKeyDraft] = useState("");
   const [groupSettingsBusy, setGroupSettingsBusy] = useState(false);
-  const activeModelTests = useRef(new Map<string, { testId: string; controller: AbortController; cancelling: boolean }>());
+  const [testScheduler] = useState(() => new ModelTestScheduler());
+  const preparingTests = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; testScheduler.cancelAll(); };
+  }, [testScheduler]);
   const caReady = cursorHarness?.ca === "ready";
   const cursorTakenOver = cursorHarness?.settings_applied ?? false;
   const takeoverLabel = cursorTakenOver ? t("关闭接管Cursor") : t("开启接管Cursor");
@@ -72,23 +91,26 @@ export function CursorSettingsPage() {
   };
   const openNew = () => {
     const next = emptyCursorModelDraft();
-    next.model.sort_order = models.length + 1;
+    next.model.sort_order = models.reduce((max, model) => Math.max(max, model.sort_order), 0) + 1;
     setEditing(null);
-    setModelOptions([]);
+    resetDiscovery();
     setDraft(next);
   };
   const openEdit = (model: Model) => {
+    resetDiscovery();
     setEditing(model);
     setModelOptions([model.model_id]);
-    setDraft({
-      providerId: `builtin/${model.type}`,
-      model: modelInput(model),
-      openAIExtraParamsText: JSON.stringify(model.openai_extra_params, null, 2),
-      customHeadersText: JSON.stringify(model.custom_headers, null, 2),
-      anthropicExtraParamsText: JSON.stringify(model.anthropic_extra_params, null, 2),
-    });
+    setDraft(configuredDraft(modelInput(model)));
+  };
+  const changeDraft = (next: CursorModelDraft) => {
+    if (draft && (next.model.base_url !== draft.model.base_url || next.model.api_key !== draft.model.api_key
+      || next.model.openai_endpoint !== draft.model.openai_endpoint || next.model.use_full_url !== draft.model.use_full_url
+      || next.model.type !== draft.model.type || next.customHeadersText !== draft.customHeadersText
+      || next.model.custom_headers_enabled !== draft.model.custom_headers_enabled)) resetDiscovery();
+    setDraft(next);
   };
   const discover = async (): Promise<boolean> => {
+    const version = ++discoveryVersion.current;
     if (!draft) return false;
     setDiscovering(true);
     try {
@@ -100,20 +122,33 @@ export function CursorSettingsPage() {
         custom_headers_enabled: draft.model.custom_headers_enabled,
         custom_headers,
       });
-      setModelOptions([...new Set(result.models)]);
-      return true;
-    } catch (cause) {
-      message(errorText(cause));
+      if (version !== discoveryVersion.current) return false;
+      const options = [...new Set(result.models.map((id) => id.trim()).filter(Boolean))];
+      setModelOptions(options);
+      if (!editing) {
+        setDiscovery(reconcileDiscoveredModels({ ...draft.model, custom_headers }, appStore.getSnapshot().models, options));
+        setDraft((current) => current && { ...current, batchTokenOverrides: {} });
+        setSelected([]);
+      } else if (!options.length) message(t("未获取到模型，可以手动输入模型名称"));
+      return Boolean(editing && options.length);
+    } catch {
+      if (version === discoveryVersion.current) message(t("获取模型失败，请检查连接设置后重试。"));
       return false;
     } finally {
-      setDiscovering(false);
+      if (version === discoveryVersion.current) setDiscovering(false);
     }
   };
-  const persist = async (): Promise<Model | null> => {
+  const persist = async (): Promise<Model[] | null> => {
     if (!draft) return null;
-    const input = draftInput(draft);
-    if (editing) return appStore.updateCursorModel(editing.model_hash, input);
-    return (await appStore.createModels([input]))?.[0] ?? null;
+    if (editing) {
+      const saved = await appStore.updateCursorModel(editing.model_hash, draftInput(draft));
+      return saved ? [saved] : null;
+    }
+    const inputs = selectedModelInputs(draft.model, selected, matchedPresetModels(draft.model), draft.batchTokenOverrides).map((model) => draftInput({ ...draft, model }));
+    if (!inputs.length) return null;
+    const saved = await appStore.createModels(inputs, selected !== null);
+    if (saved && selected !== null) message(t("新增 {added} 个模型，跳过 {skipped} 个已有配置", { added: saved.length, skipped: inputs.length - saved.length }));
+    return saved;
   };
   const save = async () => {
     try {
@@ -125,35 +160,25 @@ export function CursorSettingsPage() {
       message(errorText(cause));
     }
   };
-  const cancelModelTest = async (modelHash: string) => {
-    const active = activeModelTests.current.get(modelHash);
-    if (!active || active.cancelling) return;
-    active.cancelling = true;
-    active.controller.abort();
-    try {
-      await api.cancelModelTest(modelHash, active.testId);
-    } catch (cause) {
-      message(t("取消测试失败：{error}", { error: errorText(cause) }), { duration: 5000 });
-    }
-  };
-  const cancelAllModelTests = async () => {
-    await Promise.all([...activeModelTests.current.keys()].map((modelHash) => cancelModelTest(modelHash)));
-  };
-  const testModel = async (model: { model_hash: string; display_name: string }, notify = true): Promise<"success" | "failure" | "cancelled"> => {
-    if (activeModelTests.current.has(model.model_hash)) {
-      await cancelModelTest(model.model_hash);
-      return "cancelled";
-    }
-    const active = { testId: crypto.randomUUID(), controller: new AbortController(), cancelling: false };
-    activeModelTests.current.set(model.model_hash, active);
+  const cancelModelTest = (modelHash: string) => testScheduler.cancelModel(modelHash);
+  const testModel = async (model: Pick<Model, "model_hash" | "display_name">, signal: AbortSignal, notify = true): Promise<ModelTestOutcome> => {
+    const testId = crypto.randomUUID();
+    let cancellation: Promise<void> | undefined;
+    const cancelRequest = () => {
+      cancellation = api.cancelModelTest(model.model_hash, testId).catch((cause) => {
+        message(t("取消测试失败：{error}", { error: errorText(cause) }), { duration: 5000 });
+      });
+    };
+    signal.addEventListener("abort", cancelRequest, { once: true });
     setTestingModelHashes((current) => new Set(current).add(model.model_hash));
     try {
-      const result = await api.testModel(model.model_hash, active.testId, active.controller.signal);
+      const result = await api.testModel(model.model_hash, testId, signal);
+      signal.throwIfAborted();
       setModelTestResults((current) => new Map(current).set(model.model_hash, { status: "success", result }));
       if (notify) message(t("模型 {model} 连通性测试成功（{duration} ms）", { model: model.display_name, duration: result.duration_ms }));
       return "success";
     } catch (cause) {
-      if (active.cancelling || active.controller.signal.aborted) {
+      if (signal.aborted) {
         setModelTestResults((current) => new Map(current).set(model.model_hash, { status: "cancelled" }));
         return "cancelled";
       }
@@ -162,7 +187,8 @@ export function CursorSettingsPage() {
       if (notify) message(t("连通性测试失败：{error}", { error }), { duration: 5000 });
       return "failure";
     } finally {
-      if (activeModelTests.current.get(model.model_hash) === active) activeModelTests.current.delete(model.model_hash);
+      signal.removeEventListener("abort", cancelRequest);
+      if (cancellation) await cancellation;
       setTestingModelHashes((current) => {
         const next = new Set(current);
         next.delete(model.model_hash);
@@ -170,33 +196,48 @@ export function CursorSettingsPage() {
       });
     }
   };
+  const onTestClick = (model: Pick<Model, "model_hash" | "display_name">) => {
+    if (testingModelHashes.has(model.model_hash)) cancelModelTest(model.model_hash);
+    else if (!preparingTests.current) void testScheduler.runManual(model, testModel);
+  };
   const saveAndTest = async () => {
+    if (preparingTests.current || testScheduler.busy) return;
+    preparingTests.current = true;
     setSavingAndTesting(true);
-    let saved: Model | null = null;
+    let saved: Model[] | null;
     try {
       saved = await persist();
     } catch (cause) {
       message(errorText(cause));
+      return;
     } finally {
+      preparingTests.current = false;
       setSavingAndTesting(false);
     }
-    if (!saved) return;
-    setEditing(saved);
-    await testModel(saved);
-    await appStore.refresh();
+    if (!saved || !mounted.current) return;
+    if (selected !== null && !editing) {
+      setDraft(null);
+      if (!saved.length) return;
+      await testModels(saved);
+    } else {
+      setEditing(saved[0]);
+      await testScheduler.runManual(saved[0], testModel);
+    }
+    await appStore.refreshTestActivity();
   };
-  const testAllModels = async () => {
-    if (!testTargets.length || batchTesting) return;
+  const testModels = async (targets: Pick<Model, "model_hash" | "display_name">[]) => {
+    if (preparingTests.current) return;
+    const batch = testScheduler.runBatch(targets, (model, signal) => testModel(model, signal, false));
+    if (!batch) return;
     setBatchTesting(true);
     try {
-      const results = await Promise.all(testTargets.map((model) => testModel(model, false)));
-      const successful = results.filter((result) => result === "success").length;
-      const failed = results.filter((result) => result === "failure").length;
-      const cancelled = results.filter((result) => result === "cancelled").length;
+      const results = await batch;
+      setLastBatch(results);
+      const { success: successful, failure: failed, cancelled } = countBatchOutcomes(results);
       message(cancelled > 0
         ? t("连通性测试已取消：成功 {successful}，失败 {failed}", { successful, failed })
         : failed === 0
-          ? t("全部 {count} 个模型连通性测试成功", { count: testTargets.length })
+          ? t("全部 {count} 个模型连通性测试成功", { count: successful })
           : t("连通性测试完成：成功 {successful}，失败 {failed}", { successful, failed }),
       { duration: failed === 0 && cancelled === 0 ? 2400 : 5000 });
     } finally {
@@ -244,7 +285,7 @@ export function CursorSettingsPage() {
           && input.api_key === model.api_key) continue;
         await api.updateModel(model.model_hash, input);
       }
-      await appStore.refresh();
+      await appStore.refreshModels();
       setSettingsGroup(null);
     } catch (cause) {
       message(errorText(cause));
@@ -263,13 +304,14 @@ export function CursorSettingsPage() {
     pluginModels={pluginModels}
     grouping={grouping}
     disabled={cursorBusy}
+    testStartDisabled={batchTesting || savingAndTesting}
     testingModelHashes={testingModelHashes}
     testResults={modelTestResults}
-    onTest={(model) => void testModel(model)}
+    onTest={onTestClick}
     onEdit={openEdit}
     onDuplicate={(model) => void duplicateModel(model)}
     onDelete={setDeleting}
-    onTestPluginModel={(model) => void testModel({ model_hash: model.id, display_name: model.displayName })}
+    onTestPluginModel={(model) => onTestClick({ model_hash: model.id, display_name: model.displayName })}
     onPluginSettings={() => navigate("/plugins")}
     onReorder={reorderModels}
     onGroupSettings={openGroupSettings}
@@ -284,8 +326,16 @@ export function CursorSettingsPage() {
     setCaCommand(null);
     setWaitingForCaRefresh(true);
   };
+  const batchStartDisabled = cursorBusy || savingAndTesting || testingModelHashes.size > 0;
+  const summary = lastBatch && !batchTesting ? countBatchOutcomes(lastBatch) : null;
+  const retryTargets = lastBatch && summary?.failure
+    ? failedBatchTargets(lastBatch, testTargets, hash => modelTestResults.get(hash)?.status === "error") : [];
   const content = <CursorCaProvider><CursorCaGate busy={cursorBusy} waitingForRefresh={waitingForCaRefresh} onInitialize={() => void initializeCa()} onRefresh={() => void refreshCa()}>
     <div className={styles.page}>
+      {summary && <div className={styles.batchActions}>
+        <span role="status">{t("上次测试：成功 {successful}，失败 {failed}，取消 {cancelled}", { successful: summary.success, failed: summary.failure, cancelled: summary.cancelled })}</span>
+        {retryTargets.length > 0 && <button type="button" className={`${controls.secondary} ${controls.small}`} disabled={batchStartDisabled} onClick={() => void testModels(retryTargets)}>{t("重试失败项（{count}）", { count: retryTargets.length })}</button>}
+      </div>}
       <LegacyModelImport>{({ busy: importingLegacyModels, previewing, open }) =>
         <CursorModelProvider><CursorModelGate busy={cursorBusy || importingLegacyModels} previewingImport={previewing} onAdd={openNew} onImport={open}>{list}</CursorModelGate></CursorModelProvider>
       }</LegacyModelImport>
@@ -319,7 +369,7 @@ export function CursorSettingsPage() {
           <button type="button" aria-pressed={grouping === "flat"} onClick={() => setGrouping("flat")}>{t("默认平铺")}</button>
           {canGroupByProvider && <button type="button" aria-pressed={grouping === "provider"} onClick={() => setGrouping("provider")}>{t("按供应商")}</button>}
           {canGroupByType && <button type="button" aria-pressed={grouping === "type"} onClick={() => setGrouping("type")}>{t("按类型")}</button>}
-          <button type="button" disabled={cursorBusy || (!batchTesting && testingModelHashes.size > 0)} onClick={() => void (batchTesting ? cancelAllModelTests() : testAllModels())}>{batchTesting ? t("取消全部测试") : t("一键测试")}</button>
+          <button type="button" disabled={!batchTesting && batchStartDisabled} onClick={() => void (batchTesting ? testScheduler.cancelBatch() : testModels(testTargets))}>{batchTesting ? t("取消全部测试") : t("一键测试")}</button>
         </div>}
       </div>
     </PageActions>
@@ -338,9 +388,9 @@ export function CursorSettingsPage() {
     >
       <p>{t("关闭后将移除 Cursor 本地代理配置。如果你需要登陆官方账号，通常不需要关闭操作，推荐直接登陆你的账号即可(byok模型与官方账号的模型已支持无缝衔接)，是否继续关闭并清理代理？")}</p>
     </ConfirmDialog>
-    <Modal fullHeight open={draft !== null} title={editing ? t("编辑模型") : t("添加模型")} banner={draft && (editorTesting || editorTestState) ? <CursorModelTestResult state={editorTestState} testing={editorTesting} /> : undefined} busy={cursorBusy || savingAndTesting} onClose={() => { if (editing && editorTesting) void cancelModelTest(editing.model_hash); setDraft(null); setEditing(null); }} onSubmit={() => void save()} submitLabel={t("保存")} secondaryAction={<button type="button" className={controls.secondary} disabled={cursorBusy || savingAndTesting} onClick={() => void (editorTesting && editing ? cancelModelTest(editing.model_hash) : saveAndTest())}>{savingAndTesting ? t("处理中…") : editorTesting ? t("取消测试") : t("保存并测试")}</button>}>
+    <Modal fullHeight open={draft !== null} title={editing ? t("编辑模型") : t("添加模型")} banner={draft && (editorTesting || editorTestState) ? <CursorModelTestResult state={editorTestState} testing={editorTesting} /> : undefined} busy={cursorBusy || savingAndTesting} onClose={() => { if (editing && editorTesting) void cancelModelTest(editing.model_hash); resetDiscovery(); setDraft(null); setEditing(null); }} onSubmit={() => void save()} submitDisabled={discovering || selected?.length === 0} submitLabel={selected !== null ? t("保存 {count} 个模型", { count: selected.length }) : t("保存")} secondaryAction={<button type="button" className={controls.secondary} disabled={!editorTesting && (cursorBusy || savingAndTesting || discovering || selected?.length === 0 || batchTesting || testingModelHashes.size > 0)} onClick={() => void (editorTesting && editing ? cancelModelTest(editing.model_hash) : saveAndTest())}>{savingAndTesting ? t("处理中…") : editorTesting ? t("取消测试") : t("保存并测试")}</button>}>
       {draft && <>
-        <CursorModelEditor draft={draft} modelOptions={modelOptions} discovering={discovering} onChange={setDraft} onDiscover={discover} />
+        <CursorModelEditor draft={draft} discovery={discovery} modelOptions={modelOptions} discovering={discovering} onChange={changeDraft} onDiscover={discover} selected={selected} onSelect={setSelected} />
       </>}
     </Modal>
     <ConfirmDialog open={caCommand !== null} title={t("安装本地 CA")} cancelLabel={t("关闭")} confirmLabel={t("打开终端")} onCancel={() => setCaCommand(null)} onConfirm={openCaTerminal}>
@@ -361,6 +411,15 @@ export function CursorSettingsPage() {
     </Modal>
     <ConfirmDialog open={deleting !== null} title={t("删除模型")} cancelLabel={t("取消")} confirmLabel={t("删除")} onCancel={() => setDeleting(null)} onConfirm={() => { if (deleting) void appStore.deleteModel(deleting.model_hash); setDeleting(null); }}><p>{t("确定删除这个模型吗？")}</p></ConfirmDialog>
   </>;
+}
+
+function configuredDraft(model: ModelInput): CursorModelDraft {
+  return {
+    providerId: `builtin/${model.type}`, model,
+    openAIExtraParamsText: JSON.stringify(model.openai_extra_params, null, 2),
+    customHeadersText: JSON.stringify(model.custom_headers, null, 2),
+    anthropicExtraParamsText: JSON.stringify(model.anthropic_extra_params, null, 2),
+  };
 }
 
 function modelInput(model: Model): ModelInput {

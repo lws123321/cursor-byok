@@ -14,6 +14,8 @@
   > div {
     display: grid;
     gap: 5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   small {

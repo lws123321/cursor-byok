@@ -42,11 +42,17 @@ impl Store {
     }
 
     pub async fn create_model(&self, input: &ModelConfigInput) -> Result<ModelConfig> {
-        let mut models = self.create_models(std::slice::from_ref(input)).await?;
+        let mut models = self
+            .create_models(std::slice::from_ref(input), false)
+            .await?;
         Ok(models.remove(0))
     }
 
-    pub async fn create_models(&self, inputs: &[ModelConfigInput]) -> Result<Vec<ModelConfig>> {
+    pub async fn create_models(
+        &self,
+        inputs: &[ModelConfigInput],
+        skip_existing: bool,
+    ) -> Result<Vec<ModelConfig>> {
         if inputs.is_empty() {
             return Err(Error::Config("at least one model is required".into()));
         }
@@ -55,50 +61,31 @@ impl Store {
         for input in inputs {
             let input = normalize_model_input(input)?;
             let hash = model_hash(&input)?;
-            if !hashes.insert(hash.clone()) {
-                return Err(Error::Config("model configurations must be unique".into()));
-            }
-            normalized.push((hash, input));
-        }
-        let now = now_ms();
-        let _write = self.writes.lock().await;
-        let mut transaction = self.pool.begin().await?;
-        for (hash, input) in &normalized {
-            insert_model(&mut transaction, hash, input, now).await?;
-        }
-        transaction.commit().await?;
-
-        let mut saved = Vec::with_capacity(normalized.len());
-        for (hash, _) in normalized {
-            saved.push(self.model(&hash).await?.expect("inserted model must exist"));
-        }
-        Ok(saved)
-    }
-
-    pub(super) async fn create_models_if_missing(
-        &self,
-        inputs: &[ModelConfigInput],
-    ) -> Result<usize> {
-        let mut normalized = Vec::with_capacity(inputs.len());
-        let mut hashes = HashSet::with_capacity(inputs.len());
-        for input in inputs {
-            let input = normalize_model_input(input)?;
-            let hash = model_hash(&input)?;
             if hashes.insert(hash.clone()) {
                 normalized.push((hash, input));
+            } else if !skip_existing {
+                return Err(Error::Config("model configurations must be unique".into()));
             }
         }
+        let conflict = if skip_existing {
+            " ON CONFLICT(model_hash) DO NOTHING"
+        } else {
+            ""
+        };
+        let statement = format!("INSERT INTO model_configs ({MODEL_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?){conflict} RETURNING {MODEL_COLUMNS}");
+        let mut saved = Vec::with_capacity(normalized.len());
         let now = now_ms();
         let _write = self.writes.lock().await;
         let mut transaction = self.pool.begin().await?;
-        let mut inserted = 0;
         for (hash, input) in &normalized {
-            inserted += usize::from(
-                insert_model_with_conflict(&mut transaction, hash, input, now, true).await?,
-            );
+            if let Some(model) =
+                insert_model(&mut transaction, &statement, hash, input, now).await?
+            {
+                saved.push(model);
+            }
         }
         transaction.commit().await?;
-        Ok(inserted)
+        Ok(saved)
     }
 
     pub async fn update_model(
@@ -226,35 +213,12 @@ impl Store {
 
 async fn insert_model(
     transaction: &mut Transaction<'_, Sqlite>,
+    statement: &str,
     hash: &str,
     input: &ModelConfigInput,
     now: i64,
-) -> Result<()> {
-    insert_model_with_conflict(transaction, hash, input, now, false).await?;
-    Ok(())
-}
-
-async fn insert_model_with_conflict(
-    transaction: &mut Transaction<'_, Sqlite>,
-    hash: &str,
-    input: &ModelConfigInput,
-    now: i64,
-    ignore_existing: bool,
-) -> Result<bool> {
-    let mut statement = String::from(
-        r#"INSERT INTO model_configs(
-            model_hash, sort_order, display_name, group_name, model_type, base_url, use_full_url, api_key, tooltip_data,
-            model_id, reasoning_effort, openai_endpoint, openai_extra_params_enabled,
-            openai_extra_params_json, custom_headers_enabled, custom_headers_json,
-            anthropic_extra_params_enabled, anthropic_extra_params_json, context_window_tokens,
-            max_completion_tokens, anthropic_max_tokens, anthropic_thinking_effort,
-            thinking_budget_tokens, created_at_ms, updated_at_ms
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#,
-    );
-    if ignore_existing {
-        statement.push_str(" ON CONFLICT(model_hash) DO NOTHING");
-    }
-    let result = sqlx::query(&statement)
+) -> Result<Option<ModelConfig>> {
+    sqlx::query(statement)
         .bind(hash)
         .bind(input.sort_order)
         .bind(&input.display_name)
@@ -280,9 +244,10 @@ async fn insert_model_with_conflict(
         .bind(input.thinking_budget_tokens.map(to_i64).transpose()?)
         .bind(now)
         .bind(now)
-        .execute(&mut **transaction)
-        .await?;
-    Ok(result.rows_affected() == 1)
+        .fetch_optional(&mut **transaction)
+        .await?
+        .map(model_from_row)
+        .transpose()
 }
 
 fn model_from_row(row: sqlx::sqlite::SqliteRow) -> Result<ModelConfig> {

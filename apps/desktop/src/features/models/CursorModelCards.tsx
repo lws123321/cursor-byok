@@ -23,6 +23,7 @@ type CursorModelCardsProps = {
   pluginModels: PluginModelDescriptor[];
   grouping: CursorModelGrouping;
   disabled: boolean;
+  testStartDisabled: boolean;
   testingModelHashes: Set<string>;
   testResults: Map<string, CursorModelTestState>;
   onTest: (model: Model) => void;
@@ -68,6 +69,7 @@ export function CursorModelCards(props: CursorModelCardsProps) {
           key={model.model_hash}
           model={model}
           disabled={props.disabled}
+          testStartDisabled={props.testStartDisabled}
           testing={props.testingModelHashes.has(model.model_hash)}
           result={props.testResults.get(model.model_hash)}
           onTest={() => props.onTest(model)}
@@ -89,6 +91,7 @@ export function CursorModelCards(props: CursorModelCardsProps) {
         key={model.id}
         model={model}
         disabled={props.disabled}
+        testStartDisabled={props.testStartDisabled}
         testing={props.testingModelHashes.has(model.id)}
         result={props.testResults.get(model.id)}
         onTest={() => props.onTestPluginModel(model)}
@@ -150,9 +153,10 @@ function CollapsibleGroup({ label, icon, iconSrc, defaultOpen = true, onSettings
   </Card>;
 }
 
-function ModelListRow({ model, disabled, testing, result, onTest, onEdit, onDuplicate, onDelete }: {
+function ModelListRow({ model, disabled, testStartDisabled, testing, result, onTest, onEdit, onDuplicate, onDelete }: {
   model: Model;
   disabled: boolean;
+  testStartDisabled: boolean;
   testing: boolean;
   result: CursorModelTestState | undefined;
   onTest: () => void;
@@ -167,7 +171,7 @@ function ModelListRow({ model, disabled, testing, result, onTest, onEdit, onDupl
     </div>
     <CursorModelTestResult compact state={result} testing={testing} />
     <div className={styles.modelCardActions}>
-      <TruncatedButton size="small" disabled={disabled && !testing} label={testing ? t("取消测试") : t("测试")} onClick={onTest} />
+      <TruncatedButton size="small" disabled={(disabled || testStartDisabled) && !testing} label={testing ? t("取消测试") : t("测试")} onClick={onTest} />
       <TruncatedButton size="small" disabled={disabled} label={t("编辑")} onClick={onEdit} />
       <TruncatedButton size="small" disabled={disabled} label={t("复制")} onClick={onDuplicate} />
       <TruncatedButton size="small" className={styles.deleteButton} disabled={disabled} label={t("删除")} onClick={onDelete} />
@@ -175,9 +179,10 @@ function ModelListRow({ model, disabled, testing, result, onTest, onEdit, onDupl
   </div>;
 }
 
-function PluginModelRow({ model, disabled, testing, result, onTest, onSettings }: {
+function PluginModelRow({ model, disabled, testStartDisabled, testing, result, onTest, onSettings }: {
   model: PluginModelDescriptor;
   disabled: boolean;
+  testStartDisabled: boolean;
   testing: boolean;
   result: CursorModelTestState | undefined;
   onTest: () => void;
@@ -190,7 +195,7 @@ function PluginModelRow({ model, disabled, testing, result, onTest, onSettings }
     </div>
     <CursorModelTestResult compact state={result} testing={testing} />
     <div className={styles.modelCardActions}>
-      <TruncatedButton size="small" disabled={disabled && !testing} label={testing ? t("取消测试") : t("测试")} onClick={onTest} />
+      <TruncatedButton size="small" disabled={(disabled || testStartDisabled) && !testing} label={testing ? t("取消测试") : t("测试")} onClick={onTest} />
       <TruncatedButton size="small" disabled={disabled} label={t("设置")} onClick={onSettings} />
     </div>
   </div>;
@@ -200,6 +205,7 @@ function ModelGrid({
   models,
   sortable: sortableEnabled,
   disabled,
+  testStartDisabled,
   testingModelHashes,
   testResults,
   onTest,
@@ -281,7 +287,7 @@ function ModelGrid({
             <CursorModelTestResult state={result} testing={testing} />
           </div>
           <div className={styles.modelCardActions}>
-            <TruncatedButton size="small" disabled={disabled && !testing} label={testing ? t("取消测试") : t("测试")} onClick={() => onTest(model)} />
+            <TruncatedButton size="small" disabled={(disabled || testStartDisabled) && !testing} label={testing ? t("取消测试") : t("测试")} onClick={() => onTest(model)} />
             <TruncatedButton size="small" disabled={disabled} label={t("编辑")} onClick={() => onEdit(model)} />
             <TruncatedButton size="small" disabled={disabled} label={t("复制")} onClick={() => onDuplicate(model)} />
             <TruncatedButton size="small" className={styles.deleteButton} disabled={disabled} label={t("删除")} onClick={() => onDelete(model)} />

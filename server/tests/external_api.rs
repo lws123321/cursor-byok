@@ -2,6 +2,8 @@
 mod fake_provider;
 #[path = "support/fixtures.rs"]
 mod fixtures;
+#[path = "support/model_save_benchmark.rs"]
+mod model_save_benchmark;
 
 use std::{collections::HashSet, sync::Arc, time::Duration};
 
@@ -78,6 +80,72 @@ async fn setup() -> (
     let router = byok::router(store.clone(), plugins, shared_provider, None)
         .merge(control::api_router(control));
     (router, provider, store, directory)
+}
+
+const MODELS_PATH: &str = "/__byok-api__/api/models";
+
+#[tokio::test]
+async fn batch_models_skip_hash_duplicates_and_return_new_rows_in_request_order() {
+    let (router, _, store, _directory) = setup().await;
+    let existing = model_input();
+    let mut other_provider = existing.clone();
+    other_provider.base_url = "https://other.example/v1".into();
+    other_provider.sort_order = 10;
+    let mut repeated = other_provider.clone();
+    repeated.group_name = Some("must not overwrite first occurrence".into());
+    let mut other_key = existing.clone();
+    other_key.api_key = "other-key".into();
+    let batch =
+        json!({"skip_existing": true, "models": [existing, other_provider, repeated, other_key]});
+
+    let (status, body) = send(router.clone(), "POST", MODELS_PATH, None, batch.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let saved: Vec<Value> = serde_json::from_str(&body).unwrap();
+    assert_eq!(saved.len(), 2);
+    for (row, input) in saved.iter().zip([other_provider, other_key]) {
+        let hash = cursor_server::model::model_hash(&input).unwrap();
+        let stored = store.model(&hash).await.unwrap().unwrap();
+        assert_eq!(row, &json!(stored));
+        assert_eq!(stored.group_name, input.group_name);
+    }
+
+    let (status, body) = send(router, "POST", MODELS_PATH, None, batch).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(serde_json::from_str::<Value>(&body).unwrap(), json!([]));
+    assert_eq!(store.models().await.unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn batch_models_keep_strict_default_and_roll_back_non_duplicate_errors() {
+    let (router, _, store, _directory) = setup().await;
+    let existing = model_input();
+    let mut new = existing.clone();
+    new.model_id = "new".into();
+    let mut invalid = existing.clone();
+    invalid.model_id = "invalid".into();
+    invalid.context_window_tokens = Some(u64::MAX);
+    for (batch, expected) in [
+        (
+            json!({"models": [new, existing]}),
+            StatusCode::INTERNAL_SERVER_ERROR,
+        ),
+        (
+            json!({"skip_existing": false, "models": [new, new]}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"skip_existing": true, "models": [existing, new, invalid]}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"skip_existing": true, "models": []}),
+            StatusCode::BAD_REQUEST,
+        ),
+    ] {
+        let (status, body) = send(router.clone(), "POST", MODELS_PATH, None, batch).await;
+        assert_eq!(status, expected, "{body}");
+        assert_eq!(store.models().await.unwrap().len(), 1);
+    }
 }
 
 #[tokio::test]

@@ -105,10 +105,21 @@ export const appStore = {
     }
   },
 
+  async refreshModels() {
+    await perform(async () => update({ models: await api.models() }));
+  },
+
+  async refreshTestActivity() {
+    await perform(async () => {
+      const [calls, overview] = await Promise.all([api.calls(), api.overview()]);
+      update({ calls, overview });
+    });
+  },
+
   async deleteModel(modelHash: string) {
     await perform(async () => {
       await api.deleteModel(modelHash);
-      await appStore.refresh();
+      await appStore.refreshModels();
     });
   },
 
@@ -178,11 +189,11 @@ export const appStore = {
     catch (cause) { update({ error: cause instanceof Error ? cause.message : String(cause) }); }
     finally { update({ cursorBusy: false }); }
   },
-  async createModels(models: ModelInput[]) {
+  async createModels(models: ModelInput[], skipExisting = false) {
     update({ cursorBusy: true, error: null });
     try {
-      const created = await api.createModels(models);
-      await appStore.refresh();
+      const created = await api.createModels(models, skipExisting);
+      await appStore.refreshModels();
       return created;
     } catch (cause) {
       update({ error: cause instanceof Error ? cause.message : String(cause) });
@@ -193,7 +204,7 @@ export const appStore = {
     update({ cursorBusy: true, error: null });
     try {
       const result = await api.importV0049Models();
-      await appStore.refresh();
+      await appStore.refreshModels();
       return result;
     } catch (cause) {
       update({ error: cause instanceof Error ? cause.message : String(cause) });
@@ -204,7 +215,7 @@ export const appStore = {
     update({ cursorBusy: true, error: null });
     try {
       const updated = await api.updateModel(hash, model);
-      await appStore.refresh();
+      await appStore.refreshModels();
       return updated;
     } catch (cause) {
       update({ error: cause instanceof Error ? cause.message : String(cause) });

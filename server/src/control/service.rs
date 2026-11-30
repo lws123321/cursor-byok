@@ -373,8 +373,12 @@ impl ControlService {
             .await
     }
 
-    pub async fn create_models(&self, models: &[ModelConfigInput]) -> Result<Vec<ModelConfig>> {
-        self.store.create_models(models).await
+    pub async fn create_models(
+        &self,
+        models: &[ModelConfigInput],
+        skip_existing: bool,
+    ) -> Result<Vec<ModelConfig>> {
+        self.store.create_models(models, skip_existing).await
     }
 
     pub async fn reorder_models(&self, model_hashes: &[String]) -> Result<Vec<ModelConfig>> {
@@ -944,7 +948,6 @@ fn model_discovery_url(base_url: &str) -> Result<Url> {
         format!("{path}/v1/models")
     };
     url.set_path(&new_path);
-    url.set_query(None);
     url.set_fragment(None);
     Ok(url)
 }
@@ -955,7 +958,6 @@ fn model_discovery_urls(base_url: &str) -> Result<Vec<Url>> {
     let path = configured.path().trim_end_matches('/');
     let tail = path.rsplit('/').next().unwrap_or_default();
     if matches!(tail.to_ascii_lowercase().as_str(), "model" | "models") {
-        configured.set_query(None);
         configured.set_fragment(None);
         return Ok(vec![configured]);
     }
@@ -1020,7 +1022,7 @@ async fn openai_models_at(
             "model discovery failed ({status}): {body}"
         )));
     }
-    Ok(model_ids(body.get("data").unwrap_or(&body)))
+    model_ids(body.get("data").unwrap_or(&body))
 }
 
 async fn anthropic_models(
@@ -1068,7 +1070,7 @@ async fn anthropic_models_at(
                 "model discovery failed ({status}): {body}"
             )));
         }
-        found.extend(model_ids(body.get("data").unwrap_or(&body)));
+        found.extend(model_ids(body.get("data").unwrap_or(&body))?);
         if body.get("has_more").and_then(serde_json::Value::as_bool) != Some(true) {
             break;
         }
@@ -1085,19 +1087,20 @@ async fn anthropic_models_at(
     Ok(found.into_iter().collect())
 }
 
-fn model_ids(value: &serde_json::Value) -> Vec<String> {
+fn model_ids(value: &serde_json::Value) -> Result<Vec<String>> {
     value
         .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|item| match item {
-            serde_json::Value::String(id) => Some(id.clone()),
-            serde_json::Value::Object(object) => object
-                .get("id")
-                .or_else(|| object.get("name"))
-                .and_then(serde_json::Value::as_str)
-                .map(str::to_owned),
-            _ => None,
+        .ok_or_else(|| Error::Provider("model discovery expected a list".into()))?
+        .iter()
+        .map(|item| {
+            item.as_str()
+                .or_else(|| item.get("id").or_else(|| item.get("name"))?.as_str())
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+                .map(str::to_owned)
+                .ok_or_else(|| {
+                    Error::Provider("model discovery expected a model identifier".into())
+                })
         })
         .collect()
 }
@@ -1134,4 +1137,29 @@ fn apply_discovery_headers(
         request = request.header(name, value);
     }
     Ok(request)
+}
+
+#[cfg(test)]
+mod discovery_result_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn discovery_distinguishes_empty_lists_from_invalid_responses() {
+        assert!(model_ids(&json!([])).unwrap().is_empty());
+        assert!(model_ids(&json!({"error": "bad key"})).is_err());
+        assert!(model_ids(&json!([{"id": "ok"}, {}])).is_err());
+        assert_eq!(model_ids(&json!(["a", {"name":"b"}])).unwrap(), ["a", "b"]);
+    }
+
+    #[test]
+    fn discovery_preserves_query_scope_on_all_candidates() {
+        for path in ["/tenant", "/tenant/v1/responses", "/tenant/models"] {
+            for url in
+                model_discovery_urls(&format!("https://example.test{path}?tenant=b")).unwrap()
+            {
+                assert_eq!(url.query(), Some("tenant=b"));
+            }
+        }
+    }
 }

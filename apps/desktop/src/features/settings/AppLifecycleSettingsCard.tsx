@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { api } from "../../shared/api";
 import {
   currentAppVersion,
+  type VersionDiagnostics,
+  readVersionDiagnostics,
   hasDockVisibilitySetting,
   hasNativeAppLifecycle,
   readAutostart,
@@ -14,6 +17,7 @@ import { Button } from "../../shared/ui/Button";
 import { Switch } from "../../shared/ui/Switch";
 import { TitledCard } from "../../shared/ui/TitledCard";
 import { useMessage } from "../../shared/ui/message";
+import { formatVersionDiagnostics } from "./versionDiagnostics";
 import styles from "./AppLifecycleSettingsCard.module.scss";
 
 export function AppLifecycleSettingsCard() {
@@ -21,6 +25,7 @@ export function AppLifecycleSettingsCard() {
   const native = hasNativeAppLifecycle();
   const dockVisibilitySetting = hasDockVisibilitySetting();
   const { availableVersion, checking, installing } = useUpdateStore();
+  const [diagnostics, setDiagnostics] = useState<VersionDiagnostics | null>(null);
   const [version, setVersion] = useState("…");
   const [autostart, setAutostart] = useState(false);
   const [loadingAutostart, setLoadingAutostart] = useState(native);
@@ -30,8 +35,18 @@ export function AppLifecycleSettingsCard() {
 
   useEffect(() => {
     let disposed = false;
-    void currentAppVersion().then((next) => { if (!disposed) setVersion(next); });
-    if (native) {
+    if (!native) {
+      void currentAppVersion().then((next) => { if (!disposed) setVersion(next); });
+    } else {
+      void readVersionDiagnostics()
+        .then((info) => {
+          if (disposed) return;
+          setDiagnostics(info);
+          setVersion(info.version);
+        })
+        .catch(() => {
+          if (!disposed) setVersion("—");
+        });
       void readAutostart()
         .then((enabled) => { if (!disposed) setAutostart(enabled); })
         .catch((cause) => message(cause instanceof Error ? cause.message : String(cause)))
@@ -149,9 +164,8 @@ export function AppLifecycleSettingsCard() {
     <div className={styles.row}>
       <div>
         <strong>{t("软件更新")}</strong>
-        <small>{availableVersion
-          ? t("版本 {version} 可以安装", { version: availableVersion })
-          : t("当前版本 {version}", { version })}</small>
+        <small>{t("当前版本 {version}", { version })}</small>
+        {availableVersion && <small>{t("版本 {version} 可以安装", { version: availableVersion })}</small>}
       </div>
       {availableVersion
         ? <Button size="small" variant="primary" disabled={installing} onClick={() => void updateNow()}>
@@ -162,5 +176,21 @@ export function AppLifecycleSettingsCard() {
             {checking ? t("检查中…") : t("检查更新")}
           </Button>}
     </div>
+    {native && <div className={styles.row}>
+      <div>
+        <strong>{t("版本诊断")}</strong>
+        <small>{t("运行文件：{path}", { path: diagnostics?.executablePath ?? "—" })}</small>
+        <small>{t("更新仓库：{repository}", { repository: diagnostics?.updateRepository ?? "—" })}</small>
+      </div>
+      <Button size="small" disabled={!diagnostics} onClick={async () => {
+        if (!diagnostics) return;
+        try {
+          await api.copyCursorText(formatVersionDiagnostics(diagnostics));
+          message(t("已复制"));
+        } catch {
+          message(t("复制诊断信息失败"));
+        }
+      }}>{t("复制诊断信息")}</Button>
+    </div>}
   </TitledCard>;
 }

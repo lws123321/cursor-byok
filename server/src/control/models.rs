@@ -19,6 +19,8 @@ use super::{
 #[derive(Deserialize)]
 pub struct SaveModels {
     pub models: Vec<ModelConfigInput>,
+    #[serde(default)]
+    pub skip_existing: bool,
 }
 
 #[derive(Deserialize)]
@@ -36,7 +38,11 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<Vec<ModelConfig>>)> {
     Ok((
         StatusCode::CREATED,
-        Json(service.create_models(&input.models).await?),
+        Json(
+            service
+                .create_models(&input.models, input.skip_existing)
+                .await?,
+        ),
     ))
 }
 

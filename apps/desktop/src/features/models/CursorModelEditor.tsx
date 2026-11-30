@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import type { ModelInput, ModelType } from "../../shared/api";
 import { defaultCustomHeadersText } from "../../shared/utils/modelDefaults";
 import { modelPresets, presetEndpoint, trimTrailingSlash, type ModelPreset } from "../../shared/utils/modelPresets";
@@ -9,11 +9,21 @@ import { JsonEditor } from "../../shared/ui/JsonEditor";
 import { Combobox, Select, type ComboboxHandle } from "../../shared/ui/Select";
 import { Switch } from "../../shared/ui/Switch";
 import { claudeIcon, openAiIcon } from "../../shared/ui/icons";
+import { VirtualList } from "../../shared/virtual/VirtualList";
 import { CursorPresetChips } from "./CursorPresetChips";
 import styles from "./CursorSettings.module.scss";
 
+import { Tabs } from "../../shared/ui/Tabs";
+import type { BatchTokenOverrides, DiscoveryGroups } from "./batchModels";
+
+export function matchedPresetModels(model: ModelInput) {
+  const baseUrl = trimTrailingSlash(model.base_url.trim());
+  return modelPresets.find((preset) => trimTrailingSlash(presetEndpoint(preset, model.type).baseUrl) === baseUrl)?.models ?? [];
+}
+
 export type CursorModelDraft = {
   providerId: string;
+  batchTokenOverrides?: BatchTokenOverrides;
   model: ModelInput;
   openAIExtraParamsText: string;
   customHeadersText: string;
@@ -51,7 +61,10 @@ export const emptyCursorModelDraft = (): CursorModelDraft => ({
   anthropicExtraParamsText: "{}",
 });
 
-export function CursorModelEditor({ draft, modelOptions, discovering, onChange, onDiscover }: {
+export function CursorModelEditor({ draft, modelOptions, discovering, onChange, onDiscover, selected, onSelect, discovery }: {
+  discovery: DiscoveryGroups | null;
+  selected: string[] | null;
+  onSelect: (selected: string[] | null) => void;
   draft: CursorModelDraft;
   modelOptions: string[];
   discovering: boolean;
@@ -85,11 +98,17 @@ export function CursorModelEditor({ draft, modelOptions, discovering, onChange, 
     });
   };
   const numberValue = (value: string) => value === "" ? null : Math.trunc(Number(value));
+  const limits = selected === null ? draft.model : draft.batchTokenOverrides ?? {};
+  const limitHint = selected === null ? t("留空时使用默认值。") : t("留空使用各模型的默认值；填写后应用于所有选中的模型。");
+  const setLimit = (field: keyof BatchTokenOverrides, value: string) => {
+    const patch = { [field]: numberValue(value) };
+    if (selected === null) setModel(patch);
+    else onChange({ ...draft, batchTokenOverrides: { ...draft.batchTokenOverrides, ...patch } });
+  };
+  const outputField = draft.model.type === "openai" ? "max_completion_tokens" : "anthropic_max_tokens";
   const canDiscover = Boolean(draft.model.base_url.trim() && draft.model.api_key.trim());
   // 选中预设后，把该服务商已知的模型 id 并入下拉，方便直接选（仍可用「获取模型」发现）
-  const presetModelOptions = modelPresets
-    .filter((preset) => trimTrailingSlash(presetEndpoint(preset, draft.model.type).baseUrl) === trimTrailingSlash(draft.model.base_url.trim()))
-    .flatMap((preset) => preset.models.map((item) => item.model_id));
+  const presetModelOptions = matchedPresetModels(draft.model).map((item) => item.model_id);
   const combinedOptions = [...new Set([...modelOptions, ...presetModelOptions])];
   const discoverModels = async () => {
     if (await onDiscover()) modelCombobox.current?.openAll();
@@ -156,16 +175,25 @@ export function CursorModelEditor({ draft, modelOptions, discovering, onChange, 
       </div>
       <FormField label="API Key" hint={t("访问模型服务所需的密钥。")}> <SecretTextInput placeholder="sk-xxxxxx" autoComplete="off" value={draft.model.api_key} onChange={(event) => setModel({ api_key: event.target.value })} /></FormField>
 
+      {selected !== null && discovery ? <div className={styles.batchModels} role="group" aria-label={t("模型名称")}>
+        <div className={styles.batchActions}><strong>{t("已选 {count} 项", { count: selected.length })}</strong><Button onClick={() => onSelect(null)}>{t("手动输入")}</Button></div>
+        <Tabs defaultValue="available" items={[
+          { value: "available", label: t("可添加（{count}）", { count: discovery.available.length }), content: <DiscoveryList ids={discovery.available} empty={t("没有可添加的模型。")}
+            renderId={(id) => <Checkbox label={id} checked={selected.includes(id)} onChange={(checked) => onSelect(checked ? [...selected, id] : selected.filter((item) => item !== id))} />} /> },
+          { value: "configured", label: t("已配置（{count}）", { count: discovery.configured.length }), content: <DiscoveryList ids={discovery.configured} empty={t("本次返回的模型均未配置。")}/> },
+          { value: "missing", label: t("本次未返回（{count}）", { count: discovery.missing.length }), content: <DiscoveryList ids={discovery.missing} empty={t("没有本次未返回的已配置模型。")}/> },
+        ]} />
+      </div> : <>
       <FormField label={t("模型名称")} hint={t("可以直接输入模型标识，也可以读取接口返回的模型列表。")}><Combobox ref={modelCombobox} value={draft.model.model_id} options={combinedOptions} placeholder="gpt-5" append={<Button className={styles.discoverButton} disabled={discovering || !canDiscover} onClick={() => void discoverModels()}>{discovering ? t("获取中…") : t("获取模型")}</Button>} onChange={(model_id) => setModel({ model_id, display_name: draft.model.display_name || model_id })} /></FormField>
       <FormField label={t("显示名称")} hint={t("仅用于界面展示，不会改变发送给模型服务的模型名称。")}> <TextInput placeholder={t("例如：主力模型")} value={draft.model.display_name} onChange={(event) => setModel({ display_name: event.target.value })} /></FormField>
+      </>}
       <FormField className={styles.fullWidth} label={t("备注")} hint={t("显示在 Cursor 模型说明中。")}> <TextInput placeholder={t("请输入模型备注")} value={draft.model.tooltip_data} onChange={(event) => setModel({ tooltip_data: event.target.value })} /></FormField>
 
-      <FormField label={t("上下文窗口 Token")} hint={t("留空时使用默认值。")}> <TextInput type="number" min={1} step={1} placeholder={t("留空使用默认值")} value={draft.model.context_window_tokens ?? ""} onChange={(event) => setModel({ context_window_tokens: numberValue(event.target.value) })} /></FormField>
+      <FormField label={t("上下文窗口 Token")} hint={limitHint}> <TextInput type="number" min={1} step={1} placeholder={t("留空使用默认值")} value={limits.context_window_tokens ?? ""} onChange={(event) => setLimit("context_window_tokens", event.target.value)} /></FormField>
+      <FormField label={t("最大输出 Token")} hint={limitHint}> <TextInput type="number" min={1} step={1} placeholder={t("留空使用默认值")} value={limits[outputField] ?? ""} onChange={(event) => setLimit(outputField, event.target.value)} /></FormField>
       {draft.model.type === "openai" ? <>
-        <FormField label={t("最大输出 Token")} hint={t("留空时使用默认值。")}> <TextInput type="number" min={1} step={1} placeholder={t("留空使用默认值")} value={draft.model.max_completion_tokens ?? ""} onChange={(event) => setModel({ max_completion_tokens: numberValue(event.target.value) })} /></FormField>
         <FormField label={t("推理强度")}> <Select ariaLabel={t("推理强度")} value={draft.model.reasoning_effort ?? ""} options={effortOptions(true)} onChange={(value) => setModel({ reasoning_effort: value || null })} /></FormField>
       </> : <>
-        <FormField label={t("最大输出 Token")} hint={t("留空时使用默认值。")}> <TextInput type="number" min={1} step={1} placeholder={t("留空使用默认值")} value={draft.model.anthropic_max_tokens ?? ""} onChange={(event) => setModel({ anthropic_max_tokens: numberValue(event.target.value) })} /></FormField>
         <FormField label={t("思考强度")}> <Select ariaLabel={t("思考强度")} value={draft.model.anthropic_thinking_effort ?? "xhigh"} options={effortOptions(false)} onChange={(anthropic_thinking_effort) => setModel({ anthropic_thinking_effort })} /></FormField>
         <FormField label={t("思考预算 Token")} hint={t("留空时使用 adaptive thinking。")}> <TextInput type="number" min={1} step={1} placeholder={t("留空使用 adaptive thinking")} value={draft.model.thinking_budget_tokens ?? ""} onChange={(event) => setModel({ thinking_budget_tokens: numberValue(event.target.value) })} /></FormField>
       </>}
@@ -192,6 +220,13 @@ export function CursorModelEditor({ draft, modelOptions, discovering, onChange, 
       />}
     </div>
   </div>;
+}
+
+function DiscoveryList({ ids, empty, renderId }: { ids: string[]; empty: string; renderId?: (id: string) => ReactNode }) {
+  if (!ids.length) return <p className={styles.discoveryEmpty}>{empty}</p>;
+  return <VirtualList items={ids} itemKey={(id) => id} style={{ height: Math.min(180, ids.length * 32) }} estimatedItemHeight={32}>
+    {(id) => <div className={styles.batchRow}>{renderId ? renderId(id) : id}</div>}
+  </VirtualList>;
 }
 
 function ToggleJsonField({ label, enabled, text, onEnabledChange, onTextChange }: {

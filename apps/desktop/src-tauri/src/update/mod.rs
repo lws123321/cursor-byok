@@ -21,7 +21,7 @@ mod replacement;
 
 #[cfg(target_os = "windows")]
 const PORTABLE_UPDATE_ENDPOINT: &str =
-    "https://github.com/hainuoli/cursor-byok/releases/latest/download/portable-latest.json";
+    "https://github.com/lws123321/cursor-byok/releases/latest/download/portable-latest.json";
 #[cfg(any(target_os = "windows", test))]
 const WINDOWS_PAYLOAD_NAME: &str = "cursor-byok-desktop.exe";
 
@@ -29,6 +29,57 @@ const WINDOWS_PAYLOAD_NAME: &str = "cursor-byok-desktop.exe";
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PortableUpdateInfo {
     version: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct VersionDiagnostics {
+    version: String,
+    executable_path: Option<String>,
+    update_repository: Option<String>,
+}
+
+// Expose the GitHub repository name, never the endpoint's credentials, query or fragment.
+fn release_repository(endpoint: &str) -> Option<String> {
+    let url = url::Url::parse(endpoint).ok()?;
+    if url.host_str() != Some("github.com") {
+        return None;
+    }
+    let mut segments = url.path_segments()?;
+    let (owner, repo) = (segments.next()?, segments.next()?);
+    if segments.next()? != "releases"
+        || ![owner, repo].iter().all(|name| {
+            !name.is_empty()
+                && name
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        })
+    {
+        return None;
+    }
+    Some(format!("{owner}/{repo}"))
+}
+
+#[tauri::command]
+pub(crate) fn version_diagnostics(app: AppHandle) -> VersionDiagnostics {
+    #[cfg(target_os = "windows")]
+    let repository = release_repository(PORTABLE_UPDATE_ENDPOINT);
+    #[cfg(not(target_os = "windows"))]
+    let repository = app
+        .config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|config| config.pointer("/endpoints/0"))
+        .and_then(serde_json::Value::as_str)
+        .and_then(release_repository);
+    VersionDiagnostics {
+        version: app.package_info().version.to_string(),
+        executable_path: std::env::current_exe()
+            .ok()
+            .map(|p| p.display().to_string()),
+        update_repository: repository,
+    }
 }
 
 pub fn run_replacement_if_requested() -> Option<ExitCode> {
@@ -250,6 +301,16 @@ fn stage_payload(target: &Path, payload: &[u8]) -> std::io::Result<PathBuf> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn repository_diagnostics_exclude_endpoint_secrets() {
+        assert_eq!(
+            release_repository("https://user:password@github.com/fork/renamed/releases/latest/download/latest.json?token=secret#secret").as_deref(),
+            Some("fork/renamed")
+        );
+        assert!(release_repository("https://updates.example.com/token/private").is_none());
+        assert!(release_repository("https://github.com/a/b%2Fc/releases/latest").is_none());
+    }
 
     fn update_zip(name: &str, payload: &[u8], include_notices: bool) -> Vec<u8> {
         let mut bytes = Cursor::new(Vec::new());

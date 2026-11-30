@@ -5,6 +5,28 @@
   gap: 16px;
 }
 
+.batchModels {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.batchActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.discoveryEmpty {
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}
+.batchRow {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
 .takeoverActions {
   display: flex;
   align-items: center;
