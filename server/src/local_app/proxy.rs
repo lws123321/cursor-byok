@@ -12,7 +12,9 @@ use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
 use parking_lot::RwLock;
 
 use crate::{
-    api::cursor::proxy::UPSTREAM_URL_HEADER, cursor::services::tab::is_tab_path, store::TabMode,
+    api::cursor::proxy::{OFFICIAL_FORWARD_PATH, UPSTREAM_URL_HEADER},
+    cursor::services::tab::is_tab_path,
+    store::TabMode,
     Error, Result,
 };
 
@@ -106,27 +108,44 @@ struct CursorRelay {
     tab_mode: Arc<RwLock<TabMode>>,
 }
 
+impl CursorRelay {
+    fn route_request(&self, mut request: Request<Body>) -> Request<Body> {
+        let original = request.uri().clone();
+        if !is_cursor_host(original.host().unwrap_or_default())
+            || request.method() == hudsucker::hyper::Method::CONNECT
+        {
+            return request;
+        }
+        let path = if should_route_locally(original.path(), *self.tab_mode.read()) {
+            original.path_and_query().map_or("/", |path| path.as_str())
+        } else if original.scheme_str() == Some("https")
+            && !request
+                .headers()
+                .contains_key(hudsucker::hyper::header::UPGRADE)
+        {
+            // Never dispatch an arbitrary remote path into the desktop management router.
+            OFFICIAL_FORWARD_PATH
+        } else {
+            return request;
+        };
+        if let (Ok(value), Ok(uri)) = (
+            original.to_string().parse(),
+            format!("http://{}{path}", self.backend).parse::<Uri>(),
+        ) {
+            request.headers_mut().insert(UPSTREAM_URL_HEADER, value);
+            *request.uri_mut() = uri;
+        }
+        request
+    }
+}
+
 impl HttpHandler for CursorRelay {
     async fn handle_request(
         &mut self,
         _ctx: &HttpContext,
-        mut request: Request<Body>,
+        request: Request<Body>,
     ) -> RequestOrResponse {
-        let original = request.uri().clone();
-        let locally_routed = should_route_locally(original.path(), *self.tab_mode.read());
-        if is_cursor_host(original.host().unwrap_or_default()) && locally_routed {
-            if let Ok(value) = original.to_string().parse() {
-                request.headers_mut().insert(UPSTREAM_URL_HEADER, value);
-            }
-            let path = original
-                .path_and_query()
-                .map(|value| value.as_str())
-                .unwrap_or("/");
-            if let Ok(uri) = format!("http://{}{}", self.backend, path).parse::<Uri>() {
-                *request.uri_mut() = uri;
-            }
-        }
-        request.into()
+        self.route_request(request).into()
     }
 
     async fn should_intercept_connect(
@@ -199,6 +218,99 @@ fn should_route_locally(path: &str, tab_mode: TabMode) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn official_https_uses_forwarder_without_dispatching_remote_paths_locally() {
+        let backend = "127.0.0.1:51526".parse().unwrap();
+        let relay = CursorRelay {
+            backend,
+            tab_mode: Arc::new(RwLock::new(TabMode::Direct)),
+        };
+        for original in [
+            "https://api2.cursor.sh/updates/api/update/test?track=stable",
+            "https://api3.cursor.sh/__byok-api__/api/models",
+        ] {
+            let req = Request::builder()
+                .uri(original)
+                .header(UPSTREAM_URL_HEADER, "https://other.cursor.sh/")
+                .body(Body::empty())
+                .unwrap();
+            let req = relay.route_request(req);
+            assert_eq!(
+                req.uri().to_string(),
+                "http://127.0.0.1:51526/__byok-api__/cursor-forward"
+            );
+            assert_eq!(req.headers()[UPSTREAM_URL_HEADER], original);
+        }
+        for (method, uri) in [
+            ("CONNECT", "api2.cursor.sh:443"),
+            ("GET", "https://example.org/"),
+        ] {
+            let req = Request::builder()
+                .method(method)
+                .uri(uri)
+                .body(Body::empty())
+                .unwrap();
+            assert_eq!(relay.route_request(req).uri().to_string(), uri);
+        }
+    }
+
+    #[tokio::test]
+    async fn official_update_connects_to_original_host_via_configured_proxy() {
+        use crate::{
+            api::cursor::proxy::{self, CursorProxy},
+            network::NetworkClients,
+            store::{ProxyMode, ProxySettingsInput, Store},
+        };
+        use axum::{routing::any, Extension, Router};
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        use tower::ServiceExt;
+
+        let mock = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let store = Store::connect("sqlite::memory:").await.unwrap();
+        store
+            .set_proxy_settings(ProxySettingsInput {
+                mode: ProxyMode::Custom,
+                address: format!("http://{}", mock.local_addr().unwrap()),
+                auth_enabled: false,
+                username: String::new(),
+                password: None,
+            })
+            .await
+            .unwrap();
+        let relay = CursorRelay {
+            backend: "127.0.0.1:51526".parse().unwrap(),
+            tab_mode: Arc::new(RwLock::new(TabMode::Direct)),
+        };
+        let original = "https://api2.cursor.sh/updates/api/update/test?track=stable";
+        let request = relay.route_request(Request::get(original).body(Body::empty()).unwrap());
+        let router = Router::new()
+            .route(OFFICIAL_FORWARD_PATH, any(proxy::forward))
+            .layer(Extension(CursorProxy::cursor(NetworkClients::new(store))));
+        let (request_head, response) =
+            tokio::time::timeout(std::time::Duration::from_secs(10), async {
+                tokio::join!(
+                    async {
+                        let (mut socket, _) = mock.accept().await.unwrap();
+                        let mut first_line = String::new();
+                        BufReader::new(&mut socket)
+                            .read_line(&mut first_line)
+                            .await
+                            .unwrap();
+                        socket
+                            .write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n")
+                            .await
+                            .unwrap();
+                        first_line
+                    },
+                    router.oneshot(request.map(axum::body::Body::new))
+                )
+            })
+            .await
+            .unwrap();
+        assert_eq!(request_head, "CONNECT api2.cursor.sh:443 HTTP/1.1\r\n");
+        assert_eq!(response.unwrap().status(), 502);
+    }
 
     #[test]
     fn cursor_cli_transport_and_model_metadata_routes_stay_local() {

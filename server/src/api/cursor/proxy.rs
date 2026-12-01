@@ -10,6 +10,7 @@ use axum::{
 use crate::Result;
 
 const CURSOR_UPSTREAM: &str = "https://api2.cursor.sh";
+pub(crate) const OFFICIAL_FORWARD_PATH: &str = "/__byok-api__/cursor-forward";
 pub const UPSTREAM_URL_HEADER: &str = "x-server-upstream-url";
 
 #[derive(Clone)]
@@ -101,6 +102,9 @@ async fn forward_request(
         None => upstream_url(&parts.headers, &proxy.upstream, &path)?,
     };
 
+    let url = reqwest::Url::parse(&url)
+        .map_err(|error| crate::Error::Protocol(format!("invalid forwarding URL: {error}")))?;
+    let host = url.host_str().unwrap_or_default().to_owned();
     let mut headers = parts.headers;
     headers.remove(UPSTREAM_URL_HEADER);
     headers.remove(header::HOST);
@@ -117,11 +121,12 @@ async fn forward_request(
     let upstream = match upstream {
         Ok(response) => response,
         Err(error) => {
+            let error = error.without_url();
             tracing::error!(
                 method = %parts.method,
-                path,
+                %host,
                 elapsed_ms = started.elapsed().as_millis(),
-                %error,
+                error = &error as &dyn std::error::Error,
                 "Cursor upstream request failed"
             );
             return Err(error.into());

@@ -173,6 +173,11 @@ fn router_with_proxy(
         .merge(tab::router())
         .route_layer(DefaultBodyLimit::disable())
         .route_layer(RequestDecompressionLayer::new())
+        // Opaque official requests must retain their original encoding.
+        .route(
+            proxy::OFFICIAL_FORWARD_PATH,
+            axum::routing::any(proxy::forward),
+        )
         .fallback(proxy::forward)
         .method_not_allowed_fallback(proxy::forward)
         .layer(Extension(proxy))
