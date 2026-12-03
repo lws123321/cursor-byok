@@ -9,6 +9,11 @@ on:
         required: false
         type: string
         default: ""
+      skip_macos:
+        description: Skip macOS check when the caller runs macOS validation in its own build job
+        required: false
+        type: boolean
+        default: false
   pull_request:
   push:
     branches:
@@ -106,6 +111,7 @@ jobs:
         os:
           - windows-latest
           - macos-latest
+    if: ${{ matrix.os != 'macos-latest' || !inputs.skip_macos }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
