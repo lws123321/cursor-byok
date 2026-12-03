@@ -230,6 +230,7 @@ Deno.test("streamAnthropic maps text, thinking, usage, and stop", async () => {
       type: "usage",
       usage: {
         inputTokens: 10,
+        contextInputTokens: 60,
         outputTokens: 2,
         totalTokens: 62,
         cacheReadTokens: 20,

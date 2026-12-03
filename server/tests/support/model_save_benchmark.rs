@@ -18,7 +18,6 @@ async fn compare_model_save_refresh() {
         "overview",
         "settings/observability",
         "settings/ports",
-        "settings/pricing",
         "harness/cursor/status",
         "plugins/runtime",
         "plugins",

@@ -230,6 +230,30 @@
     font-size: type.$font-size-2xs;
   }
 }
+.modelCardMeta {
+  min-width: 0;
+  max-width: 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.modelCardGroup {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-descriptionForeground);
+  font-size: type.$font-size-2xs;
+  cursor: pointer;
+
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  svg { flex: none; }
+  &:hover { color: var(--vscode-foreground); }
+  &:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+}
 .modelTypeBadge {
   flex: 0 0 auto;
   display: inline-flex;

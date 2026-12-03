@@ -12,6 +12,18 @@
         }
       ]
     },
+    "004f219965802bb3": {
+      "source": "终端版 TUI 不读取桌面端 settings.json，可在运行 grok 前设置以下环境变量以通过本地代理与 CA 接入：",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 171,
+          "column": 14
+        }
+      ]
+    },
     "00929f23850e4ff0": {
       "source": "成功调用：{count}",
       "kind": "template",
@@ -21,8 +33,20 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 92,
+          "line": 65,
           "column": 5
+        }
+      ]
+    },
+    "0163004df98d3a58": {
+      "source": "代理闭环请求返回了非预期响应。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 58,
+          "column": 49
         }
       ]
     },
@@ -52,22 +76,6 @@
         }
       ]
     },
-    "028a4de61bff743d": {
-      "source": "普通输入：{tokens} × ${price}/1M = {cost}",
-      "kind": "template",
-      "placeholders": [
-        "tokens",
-        "price",
-        "cost"
-      ],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 112,
-          "column": 5
-        }
-      ]
-    },
     "028c60a8a8e30a1b": {
       "source": "第 {page} / {total} 页",
       "kind": "template",
@@ -83,19 +91,15 @@
         }
       ]
     },
-    "03ff62ab4b818492": {
-      "source": "缓存写入：{tokens} × ${price}/1M = {cost}",
-      "kind": "template",
-      "placeholders": [
-        "tokens",
-        "price",
-        "cost"
-      ],
+    "03691af970920098": {
+      "source": "分项检查",
+      "kind": "text",
+      "placeholders": [],
       "refs": [
         {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 127,
-          "column": 5
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 132,
+          "column": 16
         }
       ]
     },
@@ -106,12 +110,12 @@
       "refs": [
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 175,
+          "line": 176,
           "column": 64
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 291,
+          "line": 303,
           "column": 70
         },
         {
@@ -120,18 +124,13 @@
           "column": 10
         },
         {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 96,
-          "column": 75
-        },
-        {
           "file": "features/settings/ProxySettingsCard.tsx",
           "line": 37,
           "column": 8
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 183,
+          "line": 182,
           "column": 82
         },
         {
@@ -163,7 +162,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 173,
+          "line": 180,
           "column": 27
         }
       ]
@@ -201,7 +200,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 104,
+          "line": 77,
           "column": 5
         }
       ]
@@ -215,7 +214,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 101,
+          "line": 74,
           "column": 5
         }
       ]
@@ -232,7 +231,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 442,
+          "line": 452,
           "column": 73
         }
       ]
@@ -271,36 +270,8 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 453,
+          "line": 463,
           "column": 89
-        }
-      ]
-    },
-    "09ebc2643631ba25": {
-      "source": "价值估算",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 160,
-          "column": 40
-        }
-      ]
-    },
-    "0b96da34f6fbdd3b": {
-      "source": "缓存读取：{tokens} × ${price}/1M = {cost}",
-      "kind": "template",
-      "placeholders": [
-        "tokens",
-        "price",
-        "cost"
-      ],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 122,
-          "column": 5
         }
       ]
     },
@@ -372,7 +343,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 100,
+          "line": 99,
           "column": 38
         }
       ]
@@ -401,7 +372,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 279,
+          "line": 277,
           "column": 26
         }
       ]
@@ -435,23 +406,6 @@
           "file": "features/calls/CallDetailsPage.tsx",
           "line": 36,
           "column": 41
-        }
-      ]
-    },
-    "0ecfbbe0697af7ea": {
-      "source": "输入价格（$/1M）",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 105,
-          "column": 31
-        },
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 145,
-          "column": 24
         }
       ]
     },
@@ -496,18 +450,6 @@
         }
       ]
     },
-    "12430375c0db4727": {
-      "source": "按配置的 Token 价格估算。",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 109,
-          "column": 5
-        }
-      ]
-    },
     "124be3f86f197802": {
       "source": "Token 消耗",
       "kind": "text",
@@ -515,7 +457,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 153,
+          "line": 98,
           "column": 40
         }
       ]
@@ -532,7 +474,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 452,
+          "line": 462,
           "column": 36
         }
       ]
@@ -544,7 +486,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 367,
+          "line": 376,
           "column": 202
         }
       ]
@@ -585,8 +527,20 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 139,
+          "line": 84,
           "column": 40
+        }
+      ]
+    },
+    "140c696e0f38ea92": {
+      "source": "正在执行端到端接管自检…",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 124,
+          "column": 56
         }
       ]
     },
@@ -599,6 +553,18 @@
           "file": "features/models/CursorModelEditor.tsx",
           "line": 187,
           "column": 322
+        }
+      ]
+    },
+    "156219aa0cfeffa4": {
+      "source": "未检测到",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 156,
+          "column": 51
         }
       ]
     },
@@ -619,6 +585,18 @@
         }
       ]
     },
+    "168608f042c2b30e": {
+      "source": "自定义出站代理配置无效，上游请求可能失败。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 62,
+          "column": 37
+        }
+      ]
+    },
     "168e845a86bc3703": {
       "source": "添加模型",
       "kind": "text",
@@ -631,17 +609,17 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 371,
+          "line": 380,
           "column": 51
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 371,
+          "line": 380,
           "column": 130
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 386,
+          "line": 395,
           "column": 74
         }
       ]
@@ -655,8 +633,20 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 91,
+          "line": 64,
           "column": 5
+        }
+      ]
+    },
+    "170789765bbd9443": {
+      "source": "客户端配置文件中的代理设置未生效或被外部覆盖。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 54,
+          "column": 41
         }
       ]
     },
@@ -693,6 +683,18 @@
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
           "line": 172,
           "column": 27
+        }
+      ]
+    },
+    "198bcceccc530f2b": {
+      "source": "Grok TUI / 终端接入引导",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 169,
+          "column": 16
         }
       ]
     },
@@ -757,6 +759,18 @@
         }
       ]
     },
+    "1abf5fefde502fa8": {
+      "source": "代理已写入",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 159,
+          "column": 48
+        }
+      ]
+    },
     "1ae6b0a0f8266382": {
       "source": "关闭窗口",
       "kind": "text",
@@ -781,7 +795,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 407,
+          "line": 416,
           "column": 52
         }
       ]
@@ -793,7 +807,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 283,
+          "line": 281,
           "column": 131
         }
       ]
@@ -807,7 +821,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 99,
+          "line": 72,
           "column": 5
         }
       ]
@@ -819,17 +833,17 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 70,
+          "line": 69,
           "column": 42
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 188,
+          "line": 187,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 215,
+          "line": 214,
           "column": 58
         }
       ]
@@ -841,7 +855,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 82,
+          "line": 55,
           "column": 5
         }
       ]
@@ -906,7 +920,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 446,
+          "line": 456,
           "column": 89
         }
       ]
@@ -918,7 +932,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 256,
+          "line": 254,
           "column": 43
         }
       ]
@@ -942,7 +956,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 125,
+          "line": 124,
           "column": 15
         }
       ]
@@ -954,7 +968,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 365,
+          "line": 374,
           "column": 136
         }
       ]
@@ -966,7 +980,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 306,
+          "line": 304,
           "column": 24
         }
       ]
@@ -982,6 +996,18 @@
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
           "line": 111,
           "column": 29
+        }
+      ]
+    },
+    "23ec93ca27341141": {
+      "source": "客户端代理设置已生效。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 52,
+          "column": 37
         }
       ]
     },
@@ -1056,8 +1082,20 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 62,
+          "line": 69,
           "column": 43
+        }
+      ]
+    },
+    "296de0e31f8c22d9": {
+      "source": "正常",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 21,
+          "column": 33
         }
       ]
     },
@@ -1080,7 +1118,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 89,
+          "line": 62,
           "column": 5
         }
       ]
@@ -1097,7 +1135,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 445,
+          "line": 455,
           "column": 186
         }
       ]
@@ -1126,12 +1164,12 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 376,
+          "line": 385,
           "column": 20
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 407,
+          "line": 416,
           "column": 76
         },
         {
@@ -1155,23 +1193,18 @@
           "column": 21
         },
         {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 90,
-          "column": 64
-        },
-        {
           "file": "features/settings/ProxySettingsCard.tsx",
           "line": 32,
           "column": 66
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 179,
+          "line": 178,
           "column": 81
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 298,
+          "line": 296,
           "column": 22
         },
         {
@@ -1208,7 +1241,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 375,
+          "line": 384,
           "column": 14
         }
       ]
@@ -1236,8 +1269,20 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 81,
+          "line": 54,
           "column": 5
+        }
+      ]
+    },
+    "2d331f68036a78e0": {
+      "source": "托管 CA 证书路径",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 175,
+          "column": 24
         }
       ]
     },
@@ -1279,7 +1324,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 459,
+          "line": 469,
           "column": 70
         }
       ]
@@ -1291,7 +1336,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 149,
+          "line": 148,
           "column": 15
         }
       ]
@@ -1339,17 +1384,17 @@
       "refs": [
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 177,
+          "line": 178,
           "column": 96
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 293,
+          "line": 305,
           "column": 102
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 407,
+          "line": 416,
           "column": 99
         },
         {
@@ -1368,6 +1413,18 @@
           "file": "features/plugins/PluginResourcePanels.tsx",
           "line": 553,
           "column": 28
+        }
+      ]
+    },
+    "301109e4805f3144": {
+      "source": "已配置自定义出站代理并通过语法校验。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 61,
+          "column": 36
         }
       ]
     },
@@ -1395,12 +1452,12 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 400,
+          "line": 409,
           "column": 35
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 403,
+          "line": 412,
           "column": 41
         }
       ]
@@ -1429,7 +1486,7 @@
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 241,
+          "line": 239,
           "column": 27
         }
       ]
@@ -1458,7 +1515,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 444,
+          "line": 454,
           "column": 123
         }
       ]
@@ -1490,7 +1547,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 146,
+          "line": 91,
           "column": 46
         }
       ]
@@ -1502,7 +1559,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 308,
+          "line": 306,
           "column": 42
         }
       ]
@@ -1560,6 +1617,18 @@
         }
       ]
     },
+    "3a1abf3422d22d7d": {
+      "source": "检测中…",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 118,
+          "column": 28
+        }
+      ]
+    },
     "3a3f595df70ec8ff": {
       "source": "清理存储空间",
       "kind": "text",
@@ -1567,7 +1636,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 290,
+          "line": 288,
           "column": 14
         }
       ]
@@ -1596,25 +1665,8 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 241,
+          "line": 239,
           "column": 39
-        }
-      ]
-    },
-    "3b63f1f9d5922e65": {
-      "source": "缓存写入价格（$/1M）",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 132,
-          "column": 31
-        },
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 157,
-          "column": 24
         }
       ]
     },
@@ -1677,12 +1729,12 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 248,
+          "line": 246,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 254,
+          "line": 252,
           "column": 26
         }
       ]
@@ -1699,6 +1751,42 @@
         }
       ]
     },
+    "3eaa5ab9251c12fa": {
+      "source": "本地 CA 已生成，但尚未安装到系统信任根证书。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 46,
+          "column": 33
+        }
+      ]
+    },
+    "3f05d77e42359c3e": {
+      "source": "Grok TUI 终端（~/.grok）",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 71,
+          "column": 29
+        }
+      ]
+    },
+    "3f64196947da4e6f": {
+      "source": "经本地代理完成 TLS 签发并成功命中本地路由。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 55,
+          "column": 32
+        }
+      ]
+    },
     "3f6c25aa329163a4": {
       "source": "原接口路径会追加到此服务地址。",
       "kind": "text",
@@ -1711,6 +1799,18 @@
         }
       ]
     },
+    "3f844ed084a90395": {
+      "source": "经本地代理访问测试端点失败，请检查 CA 信任或端口。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 59,
+          "column": 36
+        }
+      ]
+    },
     "3fd118e2ffe0b2b6": {
       "source": "取消全部测试",
       "kind": "text",
@@ -1718,7 +1818,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 367,
+          "line": 376,
           "column": 188
         }
       ]
@@ -1729,8 +1829,13 @@
       "placeholders": [],
       "refs": [
         {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 117,
+          "column": 17
+        },
+        {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 391,
+          "line": 400,
           "column": 80
         },
         {
@@ -1764,7 +1869,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 156,
+          "line": 155,
           "column": 66
         }
       ]
@@ -1790,7 +1895,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 274,
+          "line": 272,
           "column": 52
         }
       ]
@@ -1809,6 +1914,18 @@
           "file": "features/home/charts/DailyTokenUsageChart.tsx",
           "line": 146,
           "column": 15
+        }
+      ]
+    },
+    "428fb8bfeecf7f91": {
+      "source": "异常",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 23,
+          "column": 10
         }
       ]
     },
@@ -1862,7 +1979,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 182,
+          "line": 189,
           "column": 27
         }
       ]
@@ -1876,20 +1993,8 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 94,
+          "line": 67,
           "column": 5
-        }
-      ]
-    },
-    "4791868cb0a4be4d": {
-      "source": "输出价格",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 41,
-          "column": 62
         }
       ]
     },
@@ -1986,7 +2091,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 26,
+          "line": 16,
           "column": 27
         },
         {
@@ -2008,7 +2113,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 445,
+          "line": 455,
           "column": 34
         }
       ]
@@ -2020,22 +2125,22 @@
       "refs": [
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 174,
+          "line": 175,
           "column": 109
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 198,
+          "line": 199,
           "column": 109
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 290,
+          "line": 302,
           "column": 115
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 386,
+          "line": 395,
           "column": 954
         }
       ]
@@ -2134,6 +2239,18 @@
         }
       ]
     },
+    "4e31630a9daac3a0": {
+      "source": "接管链路全部正常，可以直接在 Cursor / Grok Build 中使用。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 27,
+          "column": 33
+        }
+      ]
+    },
     "4eafa9e925b30bcd": {
       "source": "自定义",
       "kind": "text",
@@ -2166,6 +2283,18 @@
         }
       ]
     },
+    "509c099a2b5d07cf": {
+      "source": "已检测到",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 156,
+          "column": 39
+        }
+      ]
+    },
     "51d04bc3d286f018": {
       "source": "近1自然日",
       "kind": "text",
@@ -2187,7 +2316,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 235,
+          "line": 242,
           "column": 13
         }
       ]
@@ -2204,6 +2333,30 @@
         }
       ]
     },
+    "529822d1dd8bb5cc": {
+      "source": "出站网络设置",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 38,
+          "column": 29
+        }
+      ]
+    },
+    "52be16ea8a44e91e": {
+      "source": "开启接管并启动本地代理后，将自动生成对应的终端环境变量命令。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 195,
+          "column": 14
+        }
+      ]
+    },
     "5319e7374f78fb38": {
       "source": "已接管",
       "kind": "text",
@@ -2211,7 +2364,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 351,
+          "line": 359,
           "column": 68
         },
         {
@@ -2240,7 +2393,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 177,
+          "line": 176,
           "column": 26
         }
       ]
@@ -2257,23 +2410,6 @@
         }
       ]
     },
-    "54d735fcd15e8c93": {
-      "source": "输出价格（$/1M）",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 114,
-          "column": 31
-        },
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 149,
-          "column": 24
-        }
-      ]
-    },
     "54e6745ff43c9c74": {
       "source": "排序失败",
       "kind": "text",
@@ -2281,7 +2417,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 293,
+          "line": 300,
           "column": 47
         }
       ]
@@ -2317,20 +2453,8 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 371,
+          "line": 380,
           "column": 63
-        }
-      ]
-    },
-    "565678b3704a383d": {
-      "source": "定价设置已保存",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 74,
-          "column": 17
         }
       ]
     },
@@ -2346,7 +2470,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 445,
+          "line": 455,
           "column": 83
         }
       ]
@@ -2358,7 +2482,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 234,
+          "line": 232,
           "column": 78
         }
       ]
@@ -2404,7 +2528,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 238,
+          "line": 236,
           "column": 21
         }
       ]
@@ -2459,7 +2583,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 366,
+          "line": 375,
           "column": 124
         }
       ]
@@ -2538,20 +2662,6 @@
         }
       ]
     },
-    "5fd2ec5a6e9b654c": {
-      "source": "合计：{cost}",
-      "kind": "template",
-      "placeholders": [
-        "cost"
-      ],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 133,
-          "column": 5
-        }
-      ]
-    },
     "6003d3246f0fca2b": {
       "source": "模型管理",
       "kind": "text",
@@ -2593,18 +2703,6 @@
         }
       ]
     },
-    "60e7671141df2731": {
-      "source": "输入价格",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 40,
-          "column": 60
-        }
-      ]
-    },
     "61a4c7bac12dc125": {
       "source": "异常调用：{count}",
       "kind": "template",
@@ -2614,7 +2712,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 93,
+          "line": 66,
           "column": 5
         }
       ]
@@ -2631,6 +2729,30 @@
         }
       ]
     },
+    "61d1abc5d0511a98": {
+      "source": "本地代理未启动，跳过闭环握手测试。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 57,
+          "column": 43
+        }
+      ]
+    },
+    "62130d9eb1feefb9": {
+      "source": "本地 MITM 代理",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 35,
+          "column": 26
+        }
+      ]
+    },
     "621f63a5f08384ac": {
       "source": "缓存读取：{tokens}",
       "kind": "template",
@@ -2640,7 +2762,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 103,
+          "line": 76,
           "column": 5
         }
       ]
@@ -2680,13 +2802,28 @@
       "placeholders": [],
       "refs": [
         {
-          "file": "features/models/CursorModelCards.tsx",
+          "file": "features/models/CursorDiagnosticsModal.tsx",
           "line": 176,
+          "column": 96
+        },
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 183,
+          "column": 95
+        },
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 190,
+          "column": 89
+        },
+        {
+          "file": "features/models/CursorModelCards.tsx",
+          "line": 177,
           "column": 64
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 292,
+          "line": 304,
           "column": 70
         },
         {
@@ -2717,7 +2854,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 549,
+          "line": 580,
           "column": 43
         }
       ]
@@ -2803,20 +2940,8 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 156,
+          "line": 101,
           "column": 46
-        }
-      ]
-    },
-    "66f7ceff962da68c": {
-      "source": "用于首页价值估算的 Token 单价，单位：美元 / 百万 Token。",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 102,
-          "column": 17
         }
       ]
     },
@@ -2844,7 +2969,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 100,
+          "line": 99,
           "column": 55
         }
       ]
@@ -2884,7 +3009,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 331,
+          "line": 339,
           "column": 30
         }
       ]
@@ -2908,17 +3033,17 @@
       "refs": [
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 174,
+          "line": 175,
           "column": 121
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 198,
+          "line": 199,
           "column": 121
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 290,
+          "line": 302,
           "column": 127
         }
       ]
@@ -2940,6 +3065,18 @@
         }
       ]
     },
+    "6b67fd39c5c4da3e": {
+      "source": "CA 尚未就绪，跳过闭环握手测试。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 56,
+          "column": 40
+        }
+      ]
+    },
     "6c6c6eae2e9081ff": {
       "source": "新增 {added} 个模型，跳过 {skipped} 个已有配置",
       "kind": "template",
@@ -2950,7 +3087,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 145,
+          "line": 152,
           "column": 45
         }
       ]
@@ -2989,20 +3126,6 @@
         }
       ]
     },
-    "7005693f4f050bce": {
-      "source": "缓存读写 {cost}",
-      "kind": "template",
-      "placeholders": [
-        "cost"
-      ],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 163,
-          "column": 46
-        }
-      ]
-    },
     "72644ec4389da2f7": {
       "source": "默认平铺",
       "kind": "text",
@@ -3010,8 +3133,20 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 364,
+          "line": 373,
           "column": 105
+        }
+      ]
+    },
+    "72ce66093b85e386": {
+      "source": "尚未开启接管，本地代理当前未启动。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 50,
+          "column": 43
         }
       ]
     },
@@ -3022,12 +3157,12 @@
       "refs": [
         {
           "file": "shared/store/appStore.ts",
-          "line": 229,
+          "line": 219,
           "column": 23
         },
         {
           "file": "shared/store/appStore.ts",
-          "line": 236,
+          "line": 226,
           "column": 25
         }
       ]
@@ -3039,8 +3174,20 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 167,
+          "line": 166,
           "column": 16
+        }
+      ]
+    },
+    "772385a3981177cf": {
+      "source": "本地 CA 证书",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 34,
+          "column": 23
         }
       ]
     },
@@ -3063,7 +3210,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 266,
+          "line": 264,
           "column": 26
         }
       ]
@@ -3087,7 +3234,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 544,
+          "line": 575,
           "column": 43
         }
       ]
@@ -3099,7 +3246,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 137,
+          "line": 82,
           "column": 50
         }
       ]
@@ -3111,7 +3258,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 299,
+          "line": 297,
           "column": 23
         }
       ]
@@ -3152,7 +3299,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 440,
+          "line": 450,
           "column": 67
         }
       ]
@@ -3192,7 +3339,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 143,
+          "line": 142,
           "column": 83
         }
       ]
@@ -3279,7 +3426,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 477,
+          "line": 507,
           "column": 21
         }
       ]
@@ -3306,7 +3453,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 233,
+          "line": 240,
           "column": 11
         }
       ]
@@ -3454,7 +3601,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 54,
+          "line": 36,
           "column": 17
         }
       ]
@@ -3548,7 +3695,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 237,
+          "line": 235,
           "column": 22
         }
       ]
@@ -3594,6 +3741,18 @@
         }
       ]
     },
+    "8f29b3132ccf2182": {
+      "source": "提醒",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 22,
+          "column": 33
+        }
+      ]
+    },
     "8f6f8d979c981ced": {
       "source": "已复制",
       "kind": "text",
@@ -3632,7 +3791,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 460,
+          "line": 470,
           "column": 87
         }
       ]
@@ -3673,6 +3832,18 @@
         }
       ]
     },
+    "91c707d0379b1b4f": {
+      "source": "客户端代理配置",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 36,
+          "column": 29
+        }
+      ]
+    },
     "92156a483d4ba248": {
       "source": "仅删除请求、响应和追踪附件等详细内容，保留调用汇总、统计指标和配置。",
       "kind": "text",
@@ -3680,7 +3851,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 159,
+          "line": 158,
           "column": 7
         }
       ]
@@ -3699,6 +3870,18 @@
         }
       ]
     },
+    "92ebe48c055bfd17": {
+      "source": "本地 CA 有效且已被系统信任。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 45,
+          "column": 29
+        }
+      ]
+    },
     "9305c0e13642cab4": {
       "source": "未接管",
       "kind": "text",
@@ -3706,7 +3889,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 351,
+          "line": 359,
           "column": 79
         },
         {
@@ -3747,7 +3930,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 407,
+          "line": 416,
           "column": 250
         }
       ]
@@ -3793,7 +3976,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 62,
+          "line": 69,
           "column": 61
         }
       ]
@@ -3817,7 +4000,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 130,
+          "line": 137,
           "column": 57
         }
       ]
@@ -3940,6 +4123,18 @@
         }
       ]
     },
+    "9d59d4ba98b2bbe0": {
+      "source": "已开启接管但本地代理未在运行，请重新切换接管开关。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 51,
+          "column": 42
+        }
+      ]
+    },
     "9db205c6055bacc4": {
       "source": "插件运行时初始化失败",
       "kind": "text",
@@ -3954,6 +4149,18 @@
           "file": "features/plugins/PluginManagementPage.tsx",
           "line": 272,
           "column": 9
+        }
+      ]
+    },
+    "9dc002b694adaf99": {
+      "source": "检测到接管异常，请根据下方失败项排查。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 29,
+          "column": 10
         }
       ]
     },
@@ -4045,7 +4252,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 245,
+          "line": 243,
           "column": 26
         }
       ]
@@ -4059,6 +4266,18 @@
           "file": "features/home/overview/OverviewTimeRangeFilter.tsx",
           "line": 37,
           "column": 29
+        }
+      ]
+    },
+    "a0095c9510f7226e": {
+      "source": "存在未启用或提醒项，请查看下方分项说明。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 28,
+          "column": 33
         }
       ]
     },
@@ -4081,20 +4300,8 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 63,
+          "line": 62,
           "column": 34
-        }
-      ]
-    },
-    "a0ad0c340abf41c7": {
-      "source": "缓存读取价格",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 42,
-          "column": 70
         }
       ]
     },
@@ -4107,8 +4314,20 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 244,
+          "line": 251,
           "column": 22
+        }
+      ]
+    },
+    "a0f6ba61b4a2c4f8": {
+      "source": "尚未初始化本地 CA 证书。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 47,
+          "column": 31
         }
       ]
     },
@@ -4121,6 +4340,18 @@
           "file": "shared/ui/FormControls.tsx",
           "line": 15,
           "column": 81
+        }
+      ]
+    },
+    "a13550662feade03": {
+      "source": "重新检测",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 118,
+          "column": 40
         }
       ]
     },
@@ -4160,12 +4391,12 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 386,
+          "line": 395,
           "column": 575
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 394,
+          "line": 403,
           "column": 193
         },
         {
@@ -4184,18 +4415,13 @@
           "column": 27
         },
         {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 92,
-          "column": 31
-        },
-        {
           "file": "features/settings/ProxySettingsCard.tsx",
           "line": 33,
           "column": 103
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 180,
+          "line": 179,
           "column": 133
         },
         {
@@ -4281,7 +4507,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 164,
+          "line": 171,
           "column": 17
         }
       ]
@@ -4315,6 +4541,18 @@
         }
       ]
     },
+    "a6444798dc4d50cd": {
+      "source": "未写入代理",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 159,
+          "column": 61
+        }
+      ]
+    },
     "a66e11477dcc97c1": {
       "source": "添加 {name} 账号",
       "kind": "template",
@@ -4336,7 +4574,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 386,
+          "line": 395,
           "column": 966
         }
       ]
@@ -4382,12 +4620,12 @@
       "refs": [
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 272,
+          "line": 277,
           "column": 113
         },
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 272,
+          "line": 277,
           "column": 131
         }
       ]
@@ -4403,6 +4641,30 @@
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
           "line": 123,
           "column": 15
+        }
+      ]
+    },
+    "a8e465eda7f9007a": {
+      "source": "本地代理正在监听并准备拦截流量。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 49,
+          "column": 34
+        }
+      ]
+    },
+    "a953b7e9c2cdf1d0": {
+      "source": "远程服务（.cursor-server）",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 70,
+          "column": 34
         }
       ]
     },
@@ -4502,22 +4764,6 @@
           "file": "features/calls/CallDetailsPage.tsx",
           "line": 32,
           "column": 69
-        }
-      ]
-    },
-    "ae2d0b7f79cea4a3": {
-      "source": "模型输出：{tokens} × ${price}/1M = {cost}",
-      "kind": "template",
-      "placeholders": [
-        "tokens",
-        "price",
-        "cost"
-      ],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 117,
-          "column": 5
         }
       ]
     },
@@ -4625,6 +4871,18 @@
         }
       ]
     },
+    "b1ab7acbd3dbdbda": {
+      "source": "代理闭环握手",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 37,
+          "column": 33
+        }
+      ]
+    },
     "b254ff315d861346": {
       "source": "请重试初始化",
       "kind": "text",
@@ -4649,12 +4907,22 @@
       "refs": [
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 140,
+          "line": 141,
           "column": 10
         },
         {
+          "file": "features/models/CursorModelCards.tsx",
+          "line": 292,
+          "column": 72
+        },
+        {
+          "file": "features/models/CursorModelCards.tsx",
+          "line": 292,
+          "column": 112
+        },
+        {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 394,
+          "line": 403,
           "column": 49
         }
       ]
@@ -4692,7 +4960,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 100,
+          "line": 73,
           "column": 5
         }
       ]
@@ -4743,7 +5011,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 156,
+          "line": 155,
           "column": 45
         }
       ]
@@ -4757,7 +5025,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 102,
+          "line": 75,
           "column": 5
         }
       ]
@@ -4769,7 +5037,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 282,
+          "line": 280,
           "column": 22
         }
       ]
@@ -4793,7 +5061,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 391,
+          "line": 400,
           "column": 103
         }
       ]
@@ -4853,11 +5121,6 @@
           "file": "features/settings/CommitSettingsCard.tsx",
           "line": 217,
           "column": 14
-        },
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 89,
-          "column": 72
         }
       ]
     },
@@ -4895,7 +5158,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 236,
+          "line": 243,
           "column": 13
         }
       ]
@@ -4927,7 +5190,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 283,
+          "line": 281,
           "column": 31
         }
       ]
@@ -4939,7 +5202,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 274,
+          "line": 272,
           "column": 40
         }
       ]
@@ -4987,13 +5250,25 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 399,
+          "line": 408,
           "column": 45
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 402,
+          "line": 411,
           "column": 42
+        }
+      ]
+    },
+    "bee6407b4d9270de": {
+      "source": "检测到的本机客户端",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 149,
+          "column": 16
         }
       ]
     },
@@ -5078,6 +5353,18 @@
         }
       ]
     },
+    "c38c3f86ad810dc4": {
+      "source": "Cursor / Grok Build 桌面端",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 69,
+          "column": 28
+        }
+      ]
+    },
     "c54863655e879b36": {
       "source": "当前系统不支持插件运行时",
       "kind": "text",
@@ -5099,6 +5386,18 @@
           "file": "features/plugins/PluginResourcePanels.tsx",
           "line": 124,
           "column": 32
+        }
+      ]
+    },
+    "c6bff33a83882cd3": {
+      "source": "接管自检",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorSettingsPage.tsx",
+          "line": 371,
+          "column": 127
         }
       ]
     },
@@ -5133,7 +5432,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 386,
+          "line": 395,
           "column": 62
         }
       ]
@@ -5201,20 +5500,6 @@
         }
       ]
     },
-    "c9d146d006993cc1": {
-      "source": "缓存统计策略：默认口径（{rate}）",
-      "kind": "template",
-      "placeholders": [
-        "rate"
-      ],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 110,
-          "column": 5
-        }
-      ]
-    },
     "cb2f1709f983d2f4": {
       "source": "模型名称",
       "kind": "text",
@@ -5254,6 +5539,23 @@
         }
       ]
     },
+    "cce28dd1fcdf0c1e": {
+      "source": "已复制到剪贴板",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 101,
+          "column": 15
+        },
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 105,
+          "column": 17
+        }
+      ]
+    },
     "cea1aafe9416de7b": {
       "source": "请求头",
       "kind": "text",
@@ -5278,12 +5580,12 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 165,
+          "line": 164,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 171,
+          "line": 170,
           "column": 20
         }
       ]
@@ -5295,7 +5597,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 202,
+          "line": 201,
           "column": 21
         }
       ]
@@ -5331,7 +5633,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 158,
+          "line": 157,
           "column": 7
         }
       ]
@@ -5389,7 +5691,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 399,
+          "line": 408,
           "column": 27
         }
       ]
@@ -5401,7 +5703,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 386,
+          "line": 395,
           "column": 926
         },
         {
@@ -5483,7 +5785,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 384,
+          "line": 393,
           "column": 11
         }
       ]
@@ -5509,7 +5811,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 396,
+          "line": 405,
           "column": 27
         }
       ]
@@ -5573,7 +5875,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 392,
+          "line": 401,
           "column": 47
         }
       ]
@@ -5693,7 +5995,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 97,
+          "line": 70,
           "column": 5
         }
       ]
@@ -5717,12 +6019,12 @@
       "refs": [
         {
           "file": "features/models/CursorModelCards.tsx",
-          "line": 199,
+          "line": 200,
           "column": 64
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 318,
+          "line": 316,
           "column": 30
         },
         {
@@ -5842,7 +6144,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 256,
+          "line": 263,
           "column": 26
         }
       ]
@@ -5933,7 +6235,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 143,
+          "line": 88,
           "column": 40
         }
       ]
@@ -5986,7 +6288,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 76,
+          "line": 75,
           "column": 17
         }
       ]
@@ -6080,7 +6382,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 162,
+          "line": 161,
           "column": 26
         }
       ]
@@ -6104,7 +6406,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 396,
+          "line": 405,
           "column": 44
         }
       ]
@@ -6116,7 +6418,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 392,
+          "line": 401,
           "column": 77
         }
       ]
@@ -6145,17 +6447,15 @@
         }
       ]
     },
-    "ec917db99e814b58": {
-      "source": "{label}必须是非负数",
-      "kind": "template",
-      "placeholders": [
-        "label"
-      ],
+    "ebcb4bd25cb7e191": {
+      "source": "接管自检与终端接入",
+      "kind": "text",
+      "placeholders": [],
       "refs": [
         {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 33,
-          "column": 21
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 115,
+          "column": 12
         }
       ]
     },
@@ -6168,7 +6468,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 332,
+          "line": 340,
           "column": 190
         }
       ]
@@ -6197,7 +6497,7 @@
         },
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 363,
+          "line": 372,
           "column": 98
         }
       ]
@@ -6209,8 +6509,20 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 391,
+          "line": 400,
           "column": 53
+        }
+      ]
+    },
+    "ede4a14a76533ef4": {
+      "source": "本地 CA 文件不完整或已损坏。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 48,
+          "column": 31
         }
       ]
     },
@@ -6233,7 +6545,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 127,
+          "line": 134,
           "column": 43
         }
       ]
@@ -6245,7 +6557,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 221,
+          "line": 220,
           "column": 16
         }
       ]
@@ -6264,23 +6576,6 @@
         }
       ]
     },
-    "ef5d9908c45f4b88": {
-      "source": "缓存读取价格（$/1M）",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 123,
-          "column": 31
-        },
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 153,
-          "column": 24
-        }
-      ]
-    },
     "f24054149055ba4a": {
       "source": "保存 {count} 个模型",
       "kind": "template",
@@ -6290,7 +6585,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 386,
+          "line": 395,
           "column": 525
         }
       ]
@@ -6304,18 +6599,6 @@
           "file": "features/calls/CallDetails.tsx",
           "line": 23,
           "column": 6
-        }
-      ]
-    },
-    "f4a0b686421619eb": {
-      "source": "缓存写入价格",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 43,
-          "column": 72
         }
       ]
     },
@@ -6367,6 +6650,18 @@
           "file": "features/home/overview/OverviewTimeRangeFilter.tsx",
           "line": 122,
           "column": 21
+        }
+      ]
+    },
+    "f57c8be4c6dd0e6c": {
+      "source": "尚未开启接管，未写入客户端代理设置。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 53,
+          "column": 38
         }
       ]
     },
@@ -6432,7 +6727,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 249,
+          "line": 247,
           "column": 21
         }
       ]
@@ -6532,7 +6827,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 189,
+          "line": 188,
           "column": 21
         }
       ]
@@ -6622,7 +6917,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 83,
+          "line": 56,
           "column": 5
         }
       ]
@@ -6634,7 +6929,7 @@
       "refs": [
         {
           "file": "features/models/CursorSettingsPage.tsx",
-          "line": 377,
+          "line": 386,
           "column": 21
         }
       ]
@@ -6658,7 +6953,7 @@
       "refs": [
         {
           "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 106,
+          "line": 79,
           "column": 5
         }
       ]
@@ -6687,18 +6982,6 @@
         }
       ]
     },
-    "fe6ec799e02ed9a7": {
-      "source": "Token 定价",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 100,
-          "column": 24
-        }
-      ]
-    },
     "fea405f9b01d1416": {
       "source": "概览",
       "kind": "text",
@@ -6706,7 +6989,7 @@
       "refs": [
         {
           "file": "features/home/HomePage.tsx",
-          "line": 201,
+          "line": 192,
           "column": 25
         }
       ]
@@ -6730,7 +7013,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 309,
+          "line": 307,
           "column": 38
         }
       ]
@@ -6751,18 +7034,13 @@
           "column": 15
         },
         {
-          "file": "features/settings/PricingSettingsCard.tsx",
-          "line": 92,
-          "column": 19
-        },
-        {
           "file": "features/settings/ProxySettingsCard.tsx",
           "line": 33,
           "column": 91
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 180,
+          "line": 179,
           "column": 121
         },
         {
@@ -6791,18 +7069,30 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 71,
+          "line": 70,
           "column": 46
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 201,
+          "line": 200,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 216,
+          "line": 215,
           "column": 58
+        }
+      ]
+    },
+    "ffd8ca6ad968cbca": {
+      "source": "使用系统默认网络环境。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/models/CursorDiagnosticsModal.tsx",
+          "line": 60,
+          "column": 37
         }
       ]
     }

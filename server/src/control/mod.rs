@@ -40,8 +40,21 @@ pub fn proxy_web_router(service: ControlService, target: Url) -> Router {
 }
 
 fn frontend_proxy_router(target: Url) -> Router {
+    // The desktop's Vite server is a local hop, even when external traffic needs a proxy.
+    let loopback = match target.host() {
+        Some(Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(Host::Ipv6(ip)) => ip.is_loopback(),
+        Some(Host::Domain(host)) => host.trim_end_matches('.').eq_ignore_ascii_case("localhost"),
+        None => false,
+    };
+    let builder = reqwest::Client::builder();
+    let client = if loopback {
+        builder.no_proxy()
+    } else {
+        builder
+    };
     let state = FrontendProxy {
-        client: reqwest::Client::new(),
+        client: client.build().expect("initialize frontend proxy client"),
         target: target.as_str().trim_end_matches('/').to_string(),
     };
     Router::new()
@@ -225,12 +238,12 @@ pub fn api_router(service: ControlService) -> Router {
             get(settings::get_commit).put(settings::update_commit),
         )
         .route(
-            "/__byok-api__/api/settings/pricing",
-            get(settings::get_pricing_settings).put(settings::update_pricing_settings),
-        )
-        .route(
             "/__byok-api__/api/harness/cursor/status",
             get(harness::status),
+        )
+        .route(
+            "/__byok-api__/api/harness/cursor/diagnose",
+            post(harness::diagnose),
         )
         .route(
             "/__byok-api__/api/harness/cursor/ca/initialize",

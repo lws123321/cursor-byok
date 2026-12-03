@@ -495,6 +495,21 @@ Deno.test("invoke streams incremental tool calls and replays reasoning items", a
   ]);
 });
 
+Deno.test("failed Responses surfaces error detail without emitting events", async () => {
+  const events: ModelEvent[] = [];
+  const result = await codexProvider.invoke({
+    model: { id: "gpt-test", displayName: "GPT Test" },
+    resource: snapshot((await credentialDraft({ accessToken: jwt({ sub: "test" }), refreshToken: null, displayName: null })).privateData),
+    request: request(),
+  }, { emit: (event) => events.push(event) }, context({ stream: () => ({
+    status: 200, headers: {}, lines: sse([
+      'data: {"type":"response.failed","response":{"error":{"message":"model unavailable"}}}',
+    ]),
+  }) }));
+  assertEquals(events, []);
+  assertEquals(result, { status: "request-error", message: "OpenAI Responses failed: model unavailable" });
+});
+
 Deno.test("invoke maps quota failures to a cooling resource error", async () => {
   assert(!isQuotaError("429 rate_limit_reached"));
   assert(isQuotaError("429 usage_limit_reached: 5-hour limit"));

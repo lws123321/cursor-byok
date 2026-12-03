@@ -92,15 +92,6 @@ export function HomePage() {
     outputTokens: bucket.output_tokens,
   }));
   const contribution = contributionCalendarData(filteredOverview, selectedRange?.endMs ?? Date.now());
-  const metrics = {
-    llmCalls: filteredOverview.metrics.llm_calls,
-    successfulCalls: filteredOverview.metrics.successful_calls,
-    failedCalls: filteredOverview.metrics.failed_calls,
-    tokenUsage: filteredOverview.metrics.token_usage,
-    promptTokens: filteredOverview.metrics.prompt_tokens,
-    cacheReadTokens: filteredOverview.metrics.cache_read_tokens,
-    cacheWriteTokens: filteredOverview.metrics.cache_write_tokens,
-  };
   const openCustom = (open: boolean) => {
     if (open && !customStart && !customEnd) {
       const now = new Date();
@@ -169,7 +160,7 @@ export function HomePage() {
     {
       key: "metrics",
       estimatedHeight: 130,
-      content: <HomeMetrics data={metrics} refreshVersion={refreshVersion} />,
+      content: <HomeMetrics data={filteredOverview.metrics} refreshVersion={refreshVersion} />,
     },
 
     {

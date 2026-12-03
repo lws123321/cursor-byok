@@ -1,9 +1,12 @@
 //! Exposes the local desktop application integration.
 mod account;
 mod ca;
+mod client;
+mod diagnostics;
 mod process;
 mod proxy;
 mod settings;
+mod tunnel;
 
 use std::{net::SocketAddr, sync::Arc};
 
@@ -17,6 +20,11 @@ use crate::{
 };
 
 use self::{ca::CaManager, proxy::ProxyRuntime};
+
+pub use self::{
+    client::{ClientKind, DetectedClient},
+    diagnostics::{CursorDiagnostics, DiagnosticCheck, DiagnosticStatus, TuiProxyGuide},
+};
 
 pub(crate) fn proxy_host_allowed(host: &str) -> bool {
     proxy::is_cursor_host(host)
@@ -160,6 +168,19 @@ impl CursorHarness {
         })
     }
 
+    pub async fn diagnose(&self) -> Result<CursorDiagnostics> {
+        let status = self.status().await?;
+        let takeover_enabled = self.inner.store.cursor_takeover_enabled().await?;
+        diagnostics::run(
+            &self.inner.store,
+            &self.inner.ca,
+            status.proxy_url,
+            takeover_enabled,
+            status.settings_applied,
+        )
+        .await
+    }
+
     pub async fn initialize_ca(&self) -> Result<CursorHarnessStatus> {
         let _initialization = self.inner.ca_initialization.lock().await;
         let manager = self.inner.ca.clone();
@@ -226,6 +247,7 @@ impl CursorHarness {
                 ca,
                 requested_port,
                 self.inner.tab_mode.clone(),
+                self.inner.store.clone(),
             )
             .await?;
         if let Err(error) = self.inner.store.set_proxy_port(actual_port).await {

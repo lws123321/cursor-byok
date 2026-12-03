@@ -25,6 +25,7 @@ pub struct ProxyRuntime {
     url: Option<String>,
     port: Option<u16>,
     stop: Option<oneshot::Sender<()>>,
+    tunnels: Option<tokio_util::sync::DropGuard>,
     task: Option<JoinHandle<()>>,
 }
 
@@ -49,6 +50,7 @@ impl ProxyRuntime {
         ca: LoadedCa,
         requested_port: u16,
         tab_mode: Arc<RwLock<TabMode>>,
+        store: crate::store::Store,
     ) -> Result<(String, u16)> {
         if let Some(url) = self.url() {
             return Ok((url, self.port.unwrap_or_default()));
@@ -57,16 +59,21 @@ impl ProxyRuntime {
         let address = listener.local_addr()?;
         let (stop, done) = oneshot::channel();
         let authority = RcgenAuthority::new(ca.issuer, 1_000, aws_lc_rs::default_provider());
+        let cancel = tokio_util::sync::CancellationToken::new();
         let proxy = Proxy::builder()
             .with_listener(listener)
             .with_ca(authority)
             .with_rustls_connector(aws_lc_rs::default_provider())
-            .with_http_handler(CursorRelay { backend, tab_mode })
+            .with_http_handler(ProxyHandler {
+                relay: CursorRelay { backend, tab_mode },
+                tunnels: super::tunnel::Tunnels::new(store, address.port(), cancel.clone()),
+            })
             .with_graceful_shutdown(async move {
                 let _ = done.await;
             })
             .build()
             .map_err(|error| Error::Store(format!("build Cursor proxy: {error}")))?;
+        self.tunnels = Some(cancel.drop_guard());
         self.stop = Some(stop);
         self.url = Some(format!("http://{address}"));
         self.port = Some(address.port());
@@ -79,6 +86,7 @@ impl ProxyRuntime {
     }
 
     pub async fn stop(&mut self) {
+        self.tunnels.take();
         if let Some(stop) = self.stop.take() {
             let _ = stop.send(());
         }
@@ -139,13 +147,24 @@ impl CursorRelay {
     }
 }
 
-impl HttpHandler for CursorRelay {
+#[derive(Clone)]
+struct ProxyHandler {
+    relay: CursorRelay,
+    tunnels: super::tunnel::Tunnels,
+}
+
+impl HttpHandler for ProxyHandler {
     async fn handle_request(
         &mut self,
         _ctx: &HttpContext,
         request: Request<Body>,
     ) -> RequestOrResponse {
-        self.route_request(request).into()
+        if request.method() == hudsucker::hyper::Method::CONNECT
+            && !is_cursor_host(request.uri().host().unwrap_or_default())
+        {
+            return self.tunnels.handle(request).await.into();
+        }
+        self.relay.route_request(request).into()
     }
 
     async fn should_intercept_connect(
@@ -310,6 +329,145 @@ mod tests {
             .unwrap();
         assert_eq!(request_head, "CONNECT api2.cursor.sh:443 HTTP/1.1\r\n");
         assert_eq!(response.unwrap().status(), 502);
+    }
+
+    #[tokio::test]
+    async fn marketplace_connect_uses_configured_proxy_without_terminating_tls() {
+        use crate::store::{ProxyMode, ProxySettingsInput, Store};
+        use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+        use tokio::net::TcpStream;
+
+        let upstream = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let store = Store::connect("sqlite::memory:").await.unwrap();
+        store
+            .set_proxy_settings(ProxySettingsInput {
+                mode: ProxyMode::Custom,
+                address: format!("http://{}", upstream.local_addr().unwrap()),
+                auth_enabled: false,
+                username: String::new(),
+                password: None,
+            })
+            .await
+            .unwrap();
+        let ca = LoadedCa {
+            issuer: rcgen::Issuer::new(
+                rcgen::CertificateParams::default(),
+                rcgen::KeyPair::generate().unwrap(),
+            ),
+        };
+        let mut relay = ProxyRuntime::default();
+        let (_, port) = relay
+            .start(
+                "127.0.0.1:1".parse().unwrap(),
+                ca,
+                0,
+                Arc::new(RwLock::new(TabMode::Direct)),
+                store,
+            )
+            .await
+            .unwrap();
+        let target = "marketplace.cursorapi.com:443";
+        let connect = format!("CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n");
+        let mut client = BufReader::new(TcpStream::connect(("127.0.0.1", port)).await.unwrap());
+        client
+            .get_mut()
+            .write_all(connect.as_bytes())
+            .await
+            .unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            let (peer, _) = upstream.accept().await.unwrap();
+            let mut peer = BufReader::new(peer);
+            let mut line = String::new();
+            peer.read_line(&mut line).await.unwrap();
+            assert_eq!(line, format!("CONNECT {target} HTTP/1.1\r\n"));
+            while {
+                line.clear();
+                peer.read_line(&mut line).await.unwrap() > 0 && line != "\r\n"
+            } {}
+            peer.get_mut().write_all(b"HTTP/1.").await.unwrap();
+            peer.get_mut()
+                .write_all(b"1 200 OK\r\n\r\nhello!")
+                .await
+                .unwrap();
+            line.clear();
+            client.read_line(&mut line).await.unwrap();
+            assert!(line.starts_with("HTTP/1.1 200"));
+            while {
+                line.clear();
+                client.read_line(&mut line).await.unwrap() > 0 && line != "\r\n"
+            } {}
+            let mut bytes = [0; 6];
+            client.read_exact(&mut bytes).await.unwrap();
+            assert_eq!(&bytes, b"hello!");
+            client.get_mut().write_all(b"opaque").await.unwrap();
+            peer.read_exact(&mut bytes).await.unwrap();
+            assert_eq!(&bytes, b"opaque");
+            peer.get_mut().write_all(b"result").await.unwrap();
+            client.read_exact(&mut bytes).await.unwrap();
+            assert_eq!(&bytes, b"result");
+        })
+        .await
+        .expect("the configured upstream must receive the CONNECT and relay bytes");
+        drop(client);
+        relay.stop().await;
+    }
+
+    #[tokio::test]
+    #[ignore = "requires network access to the live Cursor marketplace"]
+    async fn marketplace_search_and_vsix_download_via_system_proxy() {
+        let store = crate::store::Store::connect("sqlite::memory:")
+            .await
+            .unwrap();
+        let ca = LoadedCa {
+            issuer: rcgen::Issuer::new(
+                rcgen::CertificateParams::default(),
+                rcgen::KeyPair::generate().unwrap(),
+            ),
+        };
+        let mut relay = ProxyRuntime::default();
+        let (url, _) = relay
+            .start(
+                "127.0.0.1:1".parse().unwrap(),
+                ca,
+                0,
+                Arc::new(RwLock::new(TabMode::Direct)),
+                store,
+            )
+            .await
+            .unwrap();
+        let client = reqwest::Client::builder()
+            .use_native_tls()
+            .proxy(reqwest::Proxy::all(url).unwrap())
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .unwrap();
+        let result: serde_json::Value = client.post("https://marketplace.cursorapi.com/_apis/public/gallery/extensionquery")
+            .header("accept", "application/json;api-version=3.0-preview.1")
+            .json(&serde_json::json!({"filters":[{"criteria":[{"filterType":10,"value":"python"}],"pageNumber":1,"pageSize":1}],"flags":0}))
+            .send().await.unwrap().error_for_status().unwrap().json().await.unwrap();
+        let files = result["results"][0]["extensions"][0]["versions"][0]["files"]
+            .as_array()
+            .unwrap();
+        let package = files
+            .iter()
+            .find(|f| f["assetType"] == "Microsoft.VisualStudio.Services.VSIXPackage")
+            .unwrap()["source"]
+            .as_str()
+            .unwrap();
+        assert!(package.starts_with("https://"));
+        let bytes = client
+            .get(package)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap();
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        assert!(archive.by_name("extension/package.json").is_ok());
+        relay.stop().await;
     }
 
     #[test]

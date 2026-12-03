@@ -108,6 +108,43 @@ export interface CursorHarnessStatus {
   ca_install_command: string | null;
 }
 
+export type ClientKind = "desktop" | "remote_server" | "grok_tui";
+
+export interface DetectedClient {
+  kind: ClientKind;
+  present: boolean;
+  config_path: string;
+  proxy_configured: boolean | null;
+}
+
+export type DiagnosticStatus = "pass" | "warn" | "fail";
+
+export interface DiagnosticCheck {
+  id: string;
+  status: DiagnosticStatus;
+  code: string;
+  detail: string | null;
+  latency_ms: number | null;
+}
+
+export interface TuiProxyGuide {
+  proxy_url: string | null;
+  ca_cert_path: string;
+  powershell: string | null;
+  bash: string | null;
+}
+
+export interface CursorDiagnostics {
+  platform: string;
+  overall: DiagnosticStatus;
+  checked_at_ms: number;
+  ca_cert_path: string;
+  proxy_url: string | null;
+  clients: DetectedClient[];
+  checks: DiagnosticCheck[];
+  tui_guide: TuiProxyGuide;
+}
+
 export interface PortSettings {
   proxy_port: number;
   service_port: number;
@@ -163,13 +200,6 @@ export interface CommitSettings {
 
 export interface CommitSettingsView extends CommitSettings {
   default_prompt: string;
-}
-
-export interface TokenPricingSettings {
-  input_per_million: number;
-  output_per_million: number;
-  cache_read_per_million: number;
-  cache_write_per_million: number;
 }
 
 export type PluginRuntimeState = "uninitialized" | "initializing" | "ready" | "failed" | "unsupported";
@@ -524,6 +554,7 @@ export const api = {
     return request<Overview>(`/overview${query ? `?${query}` : ""}`);
   },
   cursorHarness: () => request<CursorHarnessStatus>("/harness/cursor/status"),
+  diagnoseCursorHarness: () => request<CursorDiagnostics>("/harness/cursor/diagnose", { method: "POST" }),
   initializeCursorCa: () => request<CursorHarnessStatus>("/harness/cursor/ca/initialize", { method: "POST" }),
   plugins: () => request<PluginDescriptor[]>("/plugins"),
   pluginOAuthBegin: (pluginId: string, resourceType: string, methodId: string) => request<PluginOAuthBegin>(`/plugins/${encodeURIComponent(pluginId)}/resources/${encodeURIComponent(resourceType)}/add/${encodeURIComponent(methodId)}/begin`, { method: "POST" }),
@@ -575,6 +606,4 @@ export const api = {
   setDesktopSettings: (settings: DesktopSettings) => request<DesktopSettings>("/settings/desktop", { method: "PUT", body: JSON.stringify(settings) }),
   commitSettings: (locale: Locale) => request<CommitSettingsView>("/settings/commit", { headers: { "accept-language": locale } }),
   setCommitSettings: (settings: CommitSettings) => request<CommitSettingsView>("/settings/commit", { method: "PUT", body: JSON.stringify(settings) }),
-  pricingSettings: () => request<TokenPricingSettings>("/settings/pricing"),
-  setPricingSettings: (settings: TokenPricingSettings) => request<TokenPricingSettings>("/settings/pricing", { method: "PUT", body: JSON.stringify(settings) }),
 };

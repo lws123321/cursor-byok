@@ -39,8 +39,11 @@ impl CaManager {
         })
     }
 
-    fn cert_path(&self) -> PathBuf {
+    pub(super) fn cert_path(&self) -> PathBuf {
         self.dir.join("ca.crt")
+    }
+    pub(super) fn read_cert_pem(&self) -> Result<Vec<u8>> {
+        Ok(fs::read(self.cert_path())?)
     }
     fn key_path(&self) -> PathBuf {
         self.dir.join("ca.key")

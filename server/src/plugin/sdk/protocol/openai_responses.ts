@@ -411,8 +411,11 @@ export async function streamOpenAiResponses(
         output.emit({ type: "done", reason: "length" });
         break;
       }
-      case "response.failed":
-        throw new Error(`OpenAI Responses failed: ${payload}`);
+      case "response.failed": {
+        const error = record(record(value.response)?.error ?? value.error);
+        const detail = [text(error?.code), text(error?.message)].filter(Boolean).join(": ");
+        throw new Error(detail ? `OpenAI Responses failed: ${detail}` : "OpenAI Responses failed");
+      }
     }
     if (terminal) break;
   }

@@ -21,6 +21,7 @@ export type CursorModelGroup = {
 type CursorModelCardsProps = {
   models: Model[];
   pluginModels: PluginModelDescriptor[];
+  providerGroups: CursorModelGroup[];
   grouping: CursorModelGrouping;
   disabled: boolean;
   testStartDisabled: boolean;
@@ -58,7 +59,7 @@ export function CursorModelCards(props: CursorModelCardsProps) {
   const builtins = props.grouping === "flat"
     ? <div style={{ paddingTop: "10px" }}><ModelGrid {...props} sortable /></div>
     : <div className={styles.modelGroups}>
-      {cursorModelGroups(props.models, props.grouping).map((group) => <CollapsibleGroup
+      {(props.grouping === "provider" ? props.providerGroups : cursorModelGroups(props.models, "type")).map((group) => <CollapsibleGroup
         key={group.key}
         label={group.label}
         icon={group.icon}
@@ -213,7 +214,10 @@ function ModelGrid({
   onDuplicate,
   onDelete,
   onReorder,
+  onGroupSettings,
+  providerGroups,
 }: ModelGridProps) {
+  const groupsByModel = new Map(providerGroups.flatMap(group => group.models.map(model => [model.model_hash, group] as const)));
   const grid = useRef<HTMLDivElement>(null);
   const sortable = useRef<Sortable | null>(null);
   const currentModels = useRef(models);
@@ -266,6 +270,7 @@ function ModelGrid({
 
   return <div ref={grid} className={styles.modelGrid}>
     {models.map((model) => {
+      const group = groupsByModel.get(model.model_hash);
       const result = testResults.get(model.model_hash);
       const testing = testingModelHashes.has(model.model_hash);
       return <Card className={styles.modelCard} data-model-hash={model.model_hash} key={model.model_hash}>
@@ -278,10 +283,17 @@ function ModelGrid({
               <span className={styles.modelCardNameText}>{model.display_name}</span>
               <span className={styles.modelCardModelId}>{model.model_id}</span>
             </div>
-            <span className={styles.modelTypeBadge}>
-              <Icon icon={model.type === "anthropic" ? claudeIcon : openAiIcon} />
-              {model.type === "anthropic" ? "Anthropic" : "OpenAI"}
-            </span>
+            <div className={styles.modelCardMeta}>
+              <span className={styles.modelTypeBadge}>
+                <Icon icon={model.type === "anthropic" ? claudeIcon : openAiIcon} />
+                {model.type === "anthropic" ? "Anthropic" : "OpenAI"}
+              </span>
+              {group && <button type="button" className={styles.modelCardGroup} disabled={disabled}
+                aria-haspopup="dialog" aria-label={`${group.label} · ${t("分组设置")}`} title={`${group.label} · ${t("分组设置")}`}
+                onClick={() => onGroupSettings(group)}>
+                <span>{group.label}</span><Icon icon={editIcon} size="1em" />
+              </button>}
+            </div>
           </div>
           <div className={styles.modelCardTest}>
             <CursorModelTestResult state={result} testing={testing} />

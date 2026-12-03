@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, configuredPluginModels, type Model, type ModelInput } from "../../shared/api";
 import { CursorCaGate, CursorCaProvider, CursorModelGate, CursorModelProvider } from "./CursorGates";
+import { CursorDiagnosticsModal } from "./CursorDiagnosticsModal";
 import { CursorModelCards, cursorModelGroups, type CursorModelGroup, type CursorModelGrouping } from "./CursorModelCards";
 import { CursorModelEditor, emptyCursorModelDraft, matchedPresetModels, type CursorModelDraft } from "./CursorModelEditor";
 import { reconcileDiscoveredModels, selectedModelInputs, type DiscoveryGroups } from "./batchModels";
@@ -44,6 +45,7 @@ export function CursorSettingsPage() {
   const [waitingForCaRefresh, setWaitingForCaRefresh] = useState(false);
   const [deleting, setDeleting] = useState<Model | null>(null);
   const [confirmDisableTakeover, setConfirmDisableTakeover] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [testingModelHashes, setTestingModelHashes] = useState<Set<string>>(() => new Set());
   const [modelTestResults, setModelTestResults] = useState<Map<string, CursorModelTestState>>(() => new Map());
   const [savingAndTesting, setSavingAndTesting] = useState(false);
@@ -72,7 +74,7 @@ export function CursorSettingsPage() {
   ];
   const providerGroups = cursorModelGroups(models, "provider");
   const typeGroups = cursorModelGroups(models, "type");
-  const canGroupByProvider = providerGroups.length > 1;
+  const canGroupByProvider = providerGroups.length > 0;
   const canGroupByType = typeGroups.length > 1;
 
   useEffect(() => {
@@ -302,6 +304,7 @@ export function CursorSettingsPage() {
   const list = <CursorModelCards
     models={models}
     pluginModels={pluginModels}
+    providerGroups={providerGroups}
     grouping={grouping}
     disabled={cursorBusy}
     testStartDisabled={batchTesting || savingAndTesting}
@@ -365,6 +368,7 @@ export function CursorSettingsPage() {
             }}
           />
         </TooltipTrigger>
+        <button type="button" className={`${controls.secondary} ${controls.small}`} onClick={() => setDiagnosticsOpen(true)}>{t("接管自检")}</button>
         {testTargets.length > 0 && <div className={styles.groupActions} role="group" aria-label={t("操作")}>
           <button type="button" aria-pressed={grouping === "flat"} onClick={() => setGrouping("flat")}>{t("默认平铺")}</button>
           {canGroupByProvider && <button type="button" aria-pressed={grouping === "provider"} onClick={() => setGrouping("provider")}>{t("按供应商")}</button>}
@@ -410,6 +414,7 @@ export function CursorSettingsPage() {
       </div>}
     </Modal>
     <ConfirmDialog open={deleting !== null} title={t("删除模型")} cancelLabel={t("取消")} confirmLabel={t("删除")} onCancel={() => setDeleting(null)} onConfirm={() => { if (deleting) void appStore.deleteModel(deleting.model_hash); setDeleting(null); }}><p>{t("确定删除这个模型吗？")}</p></ConfirmDialog>
+    <CursorDiagnosticsModal open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
   </>;
 }
 

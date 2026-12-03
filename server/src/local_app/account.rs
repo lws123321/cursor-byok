@@ -5,7 +5,9 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use serde_json::json;
 use sqlx::{Connection, Row, SqliteConnection};
 
-use crate::{Error, Result};
+use crate::Result;
+
+use super::client;
 
 const EMAIL: &str = "cursor@ai.com";
 const SIGN_UP_TYPE: &str = "Google";
@@ -18,24 +20,7 @@ pub async fn inject_if_missing() -> Result<()> {
 }
 
 fn state_db_path() -> Result<PathBuf> {
-    let home = dirs::home_dir()
-        .ok_or_else(|| Error::Config("cannot resolve user home directory".into()))?;
-    match std::env::consts::OS {
-        "macos" => {
-            Ok(home.join("Library/Application Support/Cursor/User/globalStorage/state.vscdb"))
-        }
-        "windows" => Ok(std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join("AppData/Roaming"))
-            .join("Cursor/User/globalStorage/state.vscdb")),
-        "linux" => Ok(std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".config"))
-            .join("Cursor/User/globalStorage/state.vscdb")),
-        platform => Err(Error::Config(format!(
-            "Cursor account injection is unsupported on {platform}"
-        ))),
-    }
+    client::state_db_path(&client::resolve_home()?)
 }
 
 async fn inject_if_missing_at(path: &Path) -> Result<()> {

@@ -9,6 +9,10 @@ use serde_json::Value;
 
 use crate::{Error, Result};
 
+use super::client::{
+    cursor_server_present, desktop_settings_path, machine_settings_path, resolve_home,
+};
+
 const NO_PROXY_KEY: &str = "http.noProxy";
 const KEYS: [&str; 5] = [
     "http.proxy",
@@ -24,53 +28,6 @@ const MACHINE_MANAGED_KEYS: [&str; 3] = [
     "http.proxy",
     "http.proxySupport",
 ];
-
-fn resolve_home() -> Result<PathBuf> {
-    dirs::home_dir().ok_or_else(|| Error::Config("cannot resolve user home directory".into()))
-}
-
-fn uses_real_home(home: &Path) -> bool {
-    dirs::home_dir().as_deref() == Some(home)
-}
-
-fn desktop_settings_path(home: &Path) -> Result<PathBuf> {
-    match std::env::consts::OS {
-        "macos" => Ok(home.join("Library/Application Support/Cursor/User/settings.json")),
-        "windows" => {
-            let root = if uses_real_home(home) {
-                std::env::var_os("APPDATA")
-                    .filter(|v| !v.is_empty())
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| home.join("AppData/Roaming"))
-            } else {
-                home.join("AppData/Roaming")
-            };
-            Ok(root.join("Cursor/User/settings.json"))
-        }
-        "linux" => {
-            let root = if uses_real_home(home) {
-                std::env::var_os("XDG_CONFIG_HOME")
-                    .filter(|v| !v.is_empty())
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| home.join(".config"))
-            } else {
-                home.join(".config")
-            };
-            Ok(root.join("Cursor/User/settings.json"))
-        }
-        platform => Err(Error::Config(format!(
-            "Cursor settings are unsupported on {platform}"
-        ))),
-    }
-}
-
-fn cursor_server_present(home: &Path) -> bool {
-    home.join(".cursor-server").is_dir()
-}
-
-fn machine_settings_path(home: &Path) -> PathBuf {
-    home.join(".cursor-server/data/Machine/settings.json")
-}
 
 fn path() -> Result<PathBuf> {
     desktop_settings_path(&resolve_home()?)
@@ -152,7 +109,15 @@ fn machine_settings_match(settings: &BTreeMap<String, Value>, proxy_url: &str) -
         && settings.get(KEYS[2]) == Some(&Value::String("override".into()))
 }
 
-fn write_proxy_settings_at(home: &Path, proxy_url: &str) -> Result<()> {
+pub(super) fn desktop_settings_match_at(path: &Path, proxy_url: &str) -> Result<bool> {
+    Ok(desktop_settings_match(&read_at(path)?, proxy_url))
+}
+
+pub(super) fn machine_settings_match_at(path: &Path, proxy_url: &str) -> Result<bool> {
+    Ok(machine_settings_match(&read_at(path)?, proxy_url))
+}
+
+pub(super) fn write_proxy_settings_at(home: &Path, proxy_url: &str) -> Result<()> {
     let desktop_path = desktop_settings_path(home)?;
     let mut desktop = read_at(&desktop_path)?;
     apply_desktop_proxy(&mut desktop, proxy_url);

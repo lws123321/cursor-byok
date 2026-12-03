@@ -1,5 +1,5 @@
 import type { JsonValue, PluginContext } from "../plugin.ts";
-import type { LlmContentPart, LlmRequest, ModelEvent, ProviderOutput } from "../provider.ts";
+import type { LlmContentPart, LlmRequest, ModelEvent, ModelUsage, ProviderOutput } from "../provider.ts";
 
 /** 本协议产生的回放状态种类;与宿主内置 Anthropic Provider 一致,可互相回放。 */
 export const REPLAY_KIND = "anthropic";
@@ -21,15 +21,6 @@ export type AnthropicCall = {
   headers?: Record<string, string>;
   /** 最后合并进请求体。 */
   extraBody?: Record<string, JsonValue>;
-};
-
-type UsageState = {
-  inputTokens: number | null;
-  outputTokens: number | null;
-  totalTokens: number | null;
-  cacheReadTokens: number | null;
-  cacheWriteTokens: number | null;
-  reasoningTokens: number | null;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -173,7 +164,7 @@ function eventError(value: Record<string, unknown>): string | null {
   return message ?? kind ?? JSON.stringify(error ?? value);
 }
 
-function emptyUsage(): UsageState {
+function emptyUsage(): ModelUsage {
   return {
     inputTokens: null,
     outputTokens: null,
@@ -184,7 +175,7 @@ function emptyUsage(): UsageState {
   };
 }
 
-function anthropicUsage(value: unknown): UsageState {
+function anthropicUsage(value: unknown): ModelUsage {
   const usage = record(value) ?? {};
   return {
     inputTokens: count(usage.input_tokens),
@@ -201,13 +192,14 @@ function mergeUsageField(total: number | null, update: number | null): number | 
   return total === null ? update : Math.max(total, update);
 }
 
-function mergeUsage(total: UsageState, update: UsageState): void {
+function mergeUsage(total: ModelUsage, update: ModelUsage): void {
   total.inputTokens = mergeUsageField(total.inputTokens, update.inputTokens);
   total.outputTokens = mergeUsageField(total.outputTokens, update.outputTokens);
   total.totalTokens = mergeUsageField(total.totalTokens, update.totalTokens);
   total.cacheReadTokens = mergeUsageField(total.cacheReadTokens, update.cacheReadTokens);
   total.cacheWriteTokens = mergeUsageField(total.cacheWriteTokens, update.cacheWriteTokens);
   const context = total.inputTokens === null ? null : total.inputTokens + (total.cacheReadTokens ?? 0) + (total.cacheWriteTokens ?? 0);
+  total.contextInputTokens = context;
   if (context !== null && total.outputTokens !== null) total.totalTokens = context + total.outputTokens;
 }
 
@@ -297,6 +289,12 @@ export async function streamAnthropic(
       emitAll(closeBlock(index, kind, thinkingText, thinkingSignatures, thinkingBlocks));
     }
   };
+  const observeUsage = (value: unknown) => {
+    const raw = record(value);
+    if (!raw) return;
+    sawUsage = true;
+    mergeUsage(usage, anthropicUsage(raw));
+  };
   const finishStream = () => {
     closeRemaining();
     if (thinkingBlocks.length > 0) {
@@ -321,11 +319,7 @@ export async function streamAnthropic(
     if (error !== null) throw new Error(`Anthropic error: ${error}`);
     switch (text(value.type)) {
       case "message_start": {
-        const messageUsage = record(value.message)?.usage;
-        if (messageUsage !== undefined) {
-          sawUsage = true;
-          mergeUsage(usage, anthropicUsage(messageUsage));
-        }
+        observeUsage(record(value.message)?.usage);
         break;
       }
       case "content_block_start": {
@@ -399,10 +393,7 @@ export async function streamAnthropic(
         break;
       }
       case "message_delta": {
-        if (value.usage !== undefined && value.usage !== null) {
-          sawUsage = true;
-          mergeUsage(usage, anthropicUsage(value.usage));
-        }
+        observeUsage(value.usage);
         const reason = text(record(value.delta)?.stop_reason);
         if (reason !== null) finish = mapStop(reason, sawTool);
         break;

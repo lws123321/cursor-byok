@@ -65,6 +65,8 @@ export type LlmRequest = {
 
 export type ModelUsage = {
   inputTokens: number | null;
+  /** 含缓存读写的上下文输入;inputTokens 已含缓存时可省略。 */
+  contextInputTokens?: number | null;
   outputTokens: number | null;
   totalTokens: number | null;
   cacheReadTokens: number | null;
