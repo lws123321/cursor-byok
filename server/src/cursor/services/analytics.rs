@@ -13,8 +13,12 @@ use sha2::{Digest, Sha256};
 use crate::{api::cursor::proxy, Error, Result};
 
 pub const BOOTSTRAP_STATSIG_PATH: &str = "/aiserver.v1.AnalyticsService/BootstrapStatsig";
-const AGENT_GATES: [(&str, bool); 2] =
-    [("nal_agent_retries", true), ("agent_host_local_loop", true)];
+const AGENT_GATES: [(&str, bool); 3] = [
+    ("nal_agent_retries", true),
+    ("agent_host_local_loop", true),
+    ("nal_websocket_client", false),
+];
+const RUN_INFERENCE_WEBSOCKET_CONFIG: &str = "run_inference_websocket_client";
 
 #[derive(Clone, PartialEq, Message)]
 struct BootstrapStatsigResponse {
@@ -99,6 +103,7 @@ fn local_response() -> Result<Response<Body>> {
 
 fn configure_agent_gates(config: &mut Value) -> Result<()> {
     let overrides = AGENT_GATES.map(|(name, enabled)| (statsig_key(config, name), enabled));
+    let ws_config_key = statsig_key(config, RUN_INFERENCE_WEBSOCKET_CONFIG);
     let root = config
         .as_object_mut()
         .ok_or_else(|| Error::Protocol("Statsig bootstrap config must be an object".into()))?;
@@ -110,6 +115,18 @@ fn configure_agent_gates(config: &mut Value) -> Result<()> {
     for (key, enabled) in overrides {
         gates.insert(key.clone(), feature_gate(&key, enabled));
     }
+    let configs = root
+        .entry("dynamic_configs")
+        .or_insert_with(|| Value::Object(Map::new()))
+        .as_object_mut()
+        .ok_or_else(|| Error::Protocol("Statsig dynamic_configs must be an object".into()))?;
+    configs.insert(
+        ws_config_key.clone(),
+        dynamic_config(
+            &ws_config_key,
+            json!({ "enabled": false, "treatment_percent": 0 }),
+        ),
+    );
     Ok(())
 }
 
@@ -154,6 +171,25 @@ fn feature_gate(name: &str, enabled: bool) -> Value {
     })
 }
 
+fn dynamic_config(name: &str, value: Value) -> Value {
+    json!({
+        "name": name,
+        "value": value,
+        "rule_id": "local_disabled",
+        "ruleID": "local_disabled",
+        "group_name": "local_disabled",
+        "groupName": "local_disabled",
+        "secondary_exposures": [],
+        "secondaryExposures": [],
+        "undelegated_secondary_exposures": [],
+        "undelegatedSecondaryExposures": [],
+        "is_device_based": false,
+        "isDeviceBased": false,
+        "id_type": "userID",
+        "idType": "userID"
+    })
+}
+
 fn unary_payload(body: &Bytes) -> Result<(bool, &[u8])> {
     if body.len() < 5 {
         return Ok((false, body));
@@ -181,4 +217,61 @@ fn encode_unary(message: &impl Message, framed: bool) -> Bytes {
     output.put_u32(payload.len() as u32);
     output.extend_from_slice(&payload);
     output.freeze()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn configures_local_loop_and_disables_agent_websockets() {
+        let mut config = json!({
+            "feature_gates": {
+                "nal_websocket_client": { "name": "nal_websocket_client", "value": true }
+            },
+            "dynamic_configs": {
+                "run_inference_websocket_client": {
+                    "name": "run_inference_websocket_client",
+                    "value": { "enabled": true, "treatment_percent": 100 }
+                }
+            },
+            "hash_used": "none"
+        });
+        configure_agent_gates(&mut config).unwrap();
+        assert_eq!(config["feature_gates"]["nal_agent_retries"]["value"], true);
+        assert_eq!(
+            config["feature_gates"]["agent_host_local_loop"]["value"],
+            true
+        );
+        assert_eq!(
+            config["feature_gates"]["nal_websocket_client"]["value"],
+            false
+        );
+        assert_eq!(
+            config["dynamic_configs"]["run_inference_websocket_client"]["value"]["enabled"],
+            false
+        );
+        assert_eq!(
+            config["dynamic_configs"]["run_inference_websocket_client"]["value"]
+                ["treatment_percent"],
+            0
+        );
+    }
+
+    #[test]
+    fn hashes_websocket_overrides_when_upstream_uses_djb2() {
+        let mut config = json!({
+            "feature_gates": {},
+            "dynamic_configs": {},
+            "hash_used": "djb2"
+        });
+        configure_agent_gates(&mut config).unwrap();
+        let gate_key = djb2("nal_websocket_client");
+        let cfg_key = djb2("run_inference_websocket_client");
+        assert_eq!(config["feature_gates"][&gate_key]["value"], false);
+        assert_eq!(
+            config["dynamic_configs"][&cfg_key]["value"]["enabled"],
+            false
+        );
+    }
 }

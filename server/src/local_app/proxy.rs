@@ -3,7 +3,7 @@ use std::{net::SocketAddr, sync::Arc};
 
 use hudsucker::{
     certificate_authority::RcgenAuthority,
-    hyper::{Request, Uri},
+    hyper::{Request, Response, StatusCode, Uri},
     rustls::crypto::aws_lc_rs,
     Body, HttpContext, HttpHandler, Proxy, RequestOrResponse,
 };
@@ -117,6 +117,21 @@ struct CursorRelay {
 }
 
 impl CursorRelay {
+    fn handle_cursor_request(&self, request: Request<Body>) -> RequestOrResponse {
+        if is_agent_websocket_upgrade(&request) {
+            tracing::info!(
+                path = request.uri().path(),
+                "refusing Cursor Agent WebSocket upgrade to keep traffic on HTTP/1.1"
+            );
+            return Response::builder()
+                .status(StatusCode::UPGRADE_REQUIRED)
+                .body(Body::empty())
+                .expect("valid 426 response")
+                .into();
+        }
+        self.route_request(request).into()
+    }
+
     fn route_request(&self, mut request: Request<Body>) -> Request<Body> {
         let original = request.uri().clone();
         if !is_cursor_host(original.host().unwrap_or_default())
@@ -164,7 +179,7 @@ impl HttpHandler for ProxyHandler {
         {
             return self.tunnels.handle(request).await.into();
         }
-        self.relay.route_request(request).into()
+        self.relay.handle_cursor_request(request)
     }
 
     async fn should_intercept_connect(
@@ -232,6 +247,15 @@ fn is_local_path(path: &str) -> bool {
 
 fn should_route_locally(path: &str, tab_mode: TabMode) -> bool {
     is_local_path(path) || (is_tab_path(path) && tab_mode != TabMode::Direct)
+}
+
+fn is_agent_websocket_upgrade(request: &Request<Body>) -> bool {
+    let uri = request.uri();
+    is_cursor_host(uri.host().unwrap_or_default())
+        && uri.path() == "/agent/v1/run"
+        && request
+            .headers()
+            .contains_key(hudsucker::hyper::header::UPGRADE)
 }
 
 #[cfg(test)]
@@ -489,5 +513,54 @@ mod tests {
         ] {
             assert!(is_local_path(path), "{path} must not reach Cursor upstream");
         }
+    }
+
+    #[tokio::test]
+    async fn cursor_mitm_alpn_only_advertises_http1() {
+        use hudsucker::certificate_authority::CertificateAuthority;
+        use hudsucker::hyper::http::uri::Authority;
+
+        let ca = LoadedCa {
+            issuer: rcgen::Issuer::new(
+                rcgen::CertificateParams::default(),
+                rcgen::KeyPair::generate().unwrap(),
+            ),
+        };
+        let authority = RcgenAuthority::new(ca.issuer, 16, aws_lc_rs::default_provider());
+        let server_cfg = authority
+            .gen_server_config(&Authority::from_static("api2.cursor.sh"))
+            .await;
+        assert_eq!(server_cfg.alpn_protocols, vec![b"http/1.1".to_vec()]);
+    }
+
+    #[test]
+    fn agent_websocket_upgrade_is_refused_with_426() {
+        let relay = CursorRelay {
+            backend: "127.0.0.1:51526".parse().unwrap(),
+            tab_mode: Arc::new(RwLock::new(TabMode::Direct)),
+        };
+        let upgrade = Request::builder()
+            .uri("https://api2.cursor.sh/agent/v1/run")
+            .header(hudsucker::hyper::header::UPGRADE, "websocket")
+            .body(Body::empty())
+            .unwrap();
+        match relay.handle_cursor_request(upgrade) {
+            RequestOrResponse::Response(response) => {
+                assert_eq!(response.status(), StatusCode::UPGRADE_REQUIRED);
+            }
+            RequestOrResponse::Request(_) => {
+                panic!("agent WebSocket upgrade must be refused with 426");
+            }
+        }
+
+        let other_ws = Request::builder()
+            .uri("https://api2.cursor.sh/other/ws")
+            .header(hudsucker::hyper::header::UPGRADE, "websocket")
+            .body(Body::empty())
+            .unwrap();
+        assert!(matches!(
+            relay.handle_cursor_request(other_ws),
+            RequestOrResponse::Request(_)
+        ));
     }
 }
