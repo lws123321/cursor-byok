@@ -2,9 +2,9 @@
 use std::{net::SocketAddr, sync::Arc};
 
 use hudsucker::{
-    certificate_authority::RcgenAuthority,
-    hyper::{Request, Response, StatusCode, Uri},
-    rustls::crypto::aws_lc_rs,
+    certificate_authority::{CertificateAuthority, RcgenAuthority},
+    hyper::{http::uri::Authority, Request, Response, StatusCode, Uri},
+    rustls::{crypto::aws_lc_rs, ServerConfig},
     Body, HttpContext, HttpHandler, Proxy, RequestOrResponse,
 };
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
@@ -58,7 +58,11 @@ impl ProxyRuntime {
         let listener = bind_proxy_listener(requested_port).await?;
         let address = listener.local_addr()?;
         let (stop, done) = oneshot::channel();
-        let authority = RcgenAuthority::new(ca.issuer, 1_000, aws_lc_rs::default_provider());
+        let authority = NoAlpnAuthority(RcgenAuthority::new(
+            ca.issuer,
+            1_000,
+            aws_lc_rs::default_provider(),
+        ));
         let cancel = tokio_util::sync::CancellationToken::new();
         let proxy = Proxy::builder()
             .with_listener(listener)
@@ -107,6 +111,24 @@ async fn bind_proxy_listener(requested_port: u16) -> Result<TcpListener> {
             Ok(TcpListener::bind("127.0.0.1:0").await?)
         }
         Err(error) => Err(error.into()),
+    }
+}
+
+/// Omits the TLS ALPN extension on intercepted Cursor connections.
+///
+/// Node's `http2.connect` offers only `["h2"]` in ClientHello; advertising
+/// `["http/1.1"]` makes rustls abort the handshake with fatal alert 120
+/// (`no_application_protocol`), which Cursor treats as an internal error rather
+/// than an HTTP/2 ALPN fallback trigger. Leaving `alpn_protocols` empty lets
+/// TLS finish with no ALPN selected so Cursor's `http2UnavailableInterceptor`
+/// cleanly downgrades the daemon to `http1_sse` (`RunInferenceSSE` + `BidiAppend`).
+struct NoAlpnAuthority(RcgenAuthority);
+
+impl CertificateAuthority for NoAlpnAuthority {
+    async fn gen_server_config(&self, authority: &Authority) -> Arc<ServerConfig> {
+        let mut config = (*self.0.gen_server_config(authority).await).clone();
+        config.alpn_protocols.clear();
+        Arc::new(config)
     }
 }
 
@@ -516,21 +538,100 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cursor_mitm_alpn_only_advertises_http1() {
-        use hudsucker::certificate_authority::CertificateAuthority;
-        use hudsucker::hyper::http::uri::Authority;
+    async fn cursor_mitm_alpn_is_empty_so_h2_only_clients_downgrade_cleanly() {
+        use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+        use tokio::net::TcpStream;
 
-        let ca = LoadedCa {
-            issuer: rcgen::Issuer::new(
-                rcgen::CertificateParams::default(),
-                rcgen::KeyPair::generate().unwrap(),
-            ),
-        };
-        let authority = RcgenAuthority::new(ca.issuer, 16, aws_lc_rs::default_provider());
+        let ca_key = rcgen::KeyPair::generate().unwrap();
+        let mut ca_params = rcgen::CertificateParams::default();
+        ca_params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+        let issuer = rcgen::Issuer::new(ca_params, ca_key);
+
+        let authority = NoAlpnAuthority(RcgenAuthority::new(
+            issuer,
+            16,
+            aws_lc_rs::default_provider(),
+        ));
         let server_cfg = authority
             .gen_server_config(&Authority::from_static("api2.cursor.sh"))
             .await;
-        assert_eq!(server_cfg.alpn_protocols, vec![b"http/1.1".to_vec()]);
+        assert!(server_cfg.alpn_protocols.is_empty());
+
+        // End-to-end TLS handshake with an h2-only ClientHello (matching Node's http2.connect).
+        let ca_key2 = rcgen::KeyPair::generate().unwrap();
+        let mut ca_params2 = rcgen::CertificateParams::default();
+        ca_params2.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+        let ca_cert2 = ca_params2.self_signed(&ca_key2).unwrap();
+        let ca_der2 = ca_cert2.der().clone();
+        let store = crate::store::Store::connect("sqlite::memory:")
+            .await
+            .unwrap();
+        let mut relay = ProxyRuntime::default();
+        let (_, port) = relay
+            .start(
+                "127.0.0.1:1".parse().unwrap(),
+                LoadedCa {
+                    issuer: rcgen::Issuer::new(ca_params2, ca_key2),
+                },
+                0,
+                Arc::new(RwLock::new(TabMode::Direct)),
+                store,
+            )
+            .await
+            .unwrap();
+
+        let mut stream = BufReader::new(TcpStream::connect(("127.0.0.1", port)).await.unwrap());
+        stream
+            .get_mut()
+            .write_all(b"CONNECT api2.cursor.sh:443 HTTP/1.1\r\nHost: api2.cursor.sh:443\r\n\r\n")
+            .await
+            .unwrap();
+        let mut line = String::new();
+        stream.read_line(&mut line).await.unwrap();
+        assert!(line.starts_with("HTTP/1.1 200"), "unexpected: {line}");
+        while {
+            line.clear();
+            stream.read_line(&mut line).await.unwrap() > 0 && line != "\r\n"
+        } {}
+
+        let mut roots = hudsucker::rustls::RootCertStore::empty();
+        roots.add(ca_der2).unwrap();
+        let mut client_cfg = hudsucker::rustls::ClientConfig::builder_with_provider(Arc::new(
+            aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+        client_cfg.alpn_protocols = vec![b"h2".to_vec()];
+
+        let mut conn = hudsucker::rustls::ClientConnection::new(
+            Arc::new(client_cfg),
+            "api2.cursor.sh".try_into().unwrap(),
+        )
+        .unwrap();
+        let mut tcp = stream.into_inner();
+        let mut buf = [0u8; 4096];
+        while conn.is_handshaking() {
+            let mut out = Vec::new();
+            while conn.wants_write() {
+                conn.write_tls(&mut out).unwrap();
+            }
+            if !out.is_empty() {
+                tcp.write_all(&out).await.unwrap();
+            }
+            if conn.wants_read() {
+                let n = tcp.read(&mut buf).await.unwrap();
+                assert!(n > 0, "TLS peer closed before handshake completed");
+                let mut slice = &buf[..n];
+                conn.read_tls(&mut slice).unwrap();
+                conn.process_new_packets()
+                    .expect("h2-only ClientHello must complete TLS without alert 120");
+            }
+        }
+        assert_eq!(conn.alpn_protocol(), None);
+        drop(tcp);
+        relay.stop().await;
     }
 
     #[test]
