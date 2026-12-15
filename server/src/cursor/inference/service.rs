@@ -461,6 +461,12 @@ async fn serve(context: ServeContext, mut input: mpsc::Receiver<pb::RunInference
                     match project::project(&request, &model_id, run_context_window, &models) {
                         Ok(request) => request,
                         Err(error) => {
+                            tracing::warn!(
+                                request_id = %run_id,
+                                invocation_id = %id,
+                                %error,
+                                "RunInference request projection failed"
+                            );
                             invocation_error(&output, id, &error.to_string());
                             continue;
                         }

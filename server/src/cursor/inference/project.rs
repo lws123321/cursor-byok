@@ -130,23 +130,13 @@ pub(crate) fn project(
                 .tool_calls
                 .iter()
                 .enumerate()
-                .map(|(index, call)| {
-                    let arguments = match &call.raw_tool_call_args {
-                        Some(raw) => serde_json::from_str(raw)?,
-                        None => call
-                            .args
-                            .as_ref()
-                            .map(prost_struct)
-                            .unwrap_or_else(|| serde_json::json!({})),
-                    };
-                    Ok(ToolCallContent {
-                        index,
-                        call_id: call.tool_call_id.clone(),
-                        name: call.tool_name.clone(),
-                        arguments,
-                    })
+                .map(|(index, call)| ToolCallContent {
+                    index,
+                    call_id: call.tool_call_id.clone(),
+                    name: call.tool_name.clone(),
+                    arguments: tool_call_arguments(call),
                 })
-                .collect::<Result<Vec<_>>>()?;
+                .collect();
             let thinking = message
                 .reasoning_parts
                 .iter()
@@ -257,6 +247,41 @@ pub(crate) fn requested_context_window(
         .find(|parameter| parameter.id == "context")
         .map(|parameter| parse_context_tokens(&parameter.value))
         .transpose()
+}
+
+fn tool_call_arguments(call: &pb::InferenceToolCall) -> Value {
+    let fallback = || {
+        call.args
+            .as_ref()
+            .map(prost_struct)
+            .unwrap_or_else(|| serde_json::json!({}))
+    };
+    let Some(raw) = call.raw_tool_call_args.as_deref() else {
+        return fallback();
+    };
+    if raw.trim().is_empty() {
+        return fallback();
+    }
+    match serde_json::from_str::<Value>(raw) {
+        Ok(value) if value.is_object() => value,
+        Ok(_) => {
+            tracing::warn!(
+                tool_call_id = %call.tool_call_id,
+                tool_name = %call.tool_name,
+                "RunInference tool call raw_tool_call_args is not a JSON object; falling back"
+            );
+            fallback()
+        }
+        Err(error) => {
+            tracing::warn!(
+                tool_call_id = %call.tool_call_id,
+                tool_name = %call.tool_name,
+                %error,
+                "RunInference tool call raw_tool_call_args is invalid JSON; falling back"
+            );
+            fallback()
+        }
+    }
 }
 
 fn parse_context_tokens(value: &str) -> Result<u64> {
@@ -570,5 +595,116 @@ mod tests {
         };
         let request = project(&input, "test-model", None, &[]).unwrap();
         assert_eq!(request.prompt.tools[0].description, "Spawn a subagent.");
+    }
+
+    #[test]
+    fn malformed_raw_tool_call_args_fall_back_to_empty_object() {
+        let input = pb::InferenceStreamRequest {
+            messages: vec![assistant_tool_call(
+                "call_1",
+                "StrReplace",
+                Some(r#"{"path":"a.rs","old_string":"x","new_string":"y"}}"#),
+                None,
+            )],
+            ..Default::default()
+        };
+
+        let request = project(&input, "test-model", None, &[]).unwrap();
+        let ProjectedContent::Assistant { calls, .. } = &request.history[0].content else {
+            panic!("expected assistant message");
+        };
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].call_id, "call_1");
+        assert_eq!(calls[0].name, "StrReplace");
+        assert_eq!(calls[0].arguments, serde_json::json!({}));
+    }
+
+    #[test]
+    fn malformed_raw_tool_call_args_prefer_structured_args_when_present() {
+        let args = Struct {
+            fields: [(
+                "path".into(),
+                ProtoValue {
+                    kind: Some(Kind::StringValue("a.rs".into())),
+                },
+            )]
+            .into_iter()
+            .collect(),
+        };
+        let input = pb::InferenceStreamRequest {
+            messages: vec![assistant_tool_call(
+                "call_1",
+                "Read",
+                Some(r#"{"path":"a.rs"}}"#),
+                Some(args),
+            )],
+            ..Default::default()
+        };
+
+        let request = project(&input, "test-model", None, &[]).unwrap();
+        let ProjectedContent::Assistant { calls, .. } = &request.history[0].content else {
+            panic!("expected assistant message");
+        };
+        assert_eq!(calls[0].arguments, serde_json::json!({"path": "a.rs"}));
+    }
+
+    #[test]
+    fn non_object_and_empty_raw_tool_call_args_fall_back_to_object() {
+        let input = pb::InferenceStreamRequest {
+            messages: vec![
+                assistant_tool_call("call_empty", "Read", Some("   "), None),
+                assistant_tool_call("call_array", "Read", Some("[1, 2, 3]"), None),
+                assistant_tool_call("call_valid", "Read", Some(r#"{"path":"ok.rs"}"#), None),
+            ],
+            ..Default::default()
+        };
+
+        let request = project(&input, "test-model", None, &[]).unwrap();
+        for (idx, expected) in [
+            (0, serde_json::json!({})),
+            (1, serde_json::json!({})),
+            (2, serde_json::json!({"path": "ok.rs"})),
+        ] {
+            let ProjectedContent::Assistant { calls, .. } = &request.history[idx].content else {
+                panic!("expected assistant message at {idx}");
+            };
+            assert_eq!(calls[0].arguments, expected);
+        }
+    }
+
+    #[test]
+    fn malformed_tool_call_history_stays_a_stable_prefix_across_turns() {
+        let mut input = pb::InferenceStreamRequest {
+            messages: vec![
+                text(4, "You are an assistant"),
+                text(1, "Edit the file"),
+                assistant_tool_call("call_bad", "StrReplace", Some(r#"{"path":"a.rs"}}"#), None),
+            ],
+            ..Default::default()
+        };
+
+        let first = project(&input, "test-model", None, &[]).unwrap();
+        input.messages.push(text(1, "Retry please"));
+        let second = project(&input, "test-model", None, &[]).unwrap();
+
+        assert_eq!(first.history, second.history[..first.history.len()]);
+    }
+
+    fn assistant_tool_call(
+        call_id: &str,
+        name: &str,
+        raw_tool_call_args: Option<&str>,
+        args: Option<Struct>,
+    ) -> pb::InferenceCoreMessage {
+        pb::InferenceCoreMessage {
+            role: 2,
+            tool_calls: vec![pb::InferenceToolCall {
+                tool_call_id: call_id.into(),
+                tool_name: name.into(),
+                args,
+                raw_tool_call_args: raw_tool_call_args.map(str::to_owned),
+            }],
+            ..Default::default()
+        }
     }
 }
