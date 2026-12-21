@@ -303,7 +303,7 @@ jobs:
           for installer in \
             "cursor-byok-${VERSION}-macos-arm64.dmg" \
             "cursor-byok-${VERSION}-macos-x64.dmg" \
-            "Cursor.BYOK_${VERSION}_x64-setup.exe" \
+            "Grok.Build.BYOK_${VERSION}_x64-setup.exe" \
             "cursor-byok-${VERSION}-windows-amd64.zip" ; do
             echo "${assets}" | jq -e --arg name "${installer}" 'index($name) != null' >/dev/null
           done
@@ -322,7 +322,7 @@ jobs:
           | --- | --- |
           | macOS Apple Silicon (arm64) | [Download DMG](https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/cursor-byok-${VERSION}-macos-arm64.dmg) |
           | macOS Intel | [Download DMG](https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/cursor-byok-${VERSION}-macos-x64.dmg) |
-          | Windows x64 (Installer) | [Download EXE](https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/Cursor.BYOK_${VERSION}_x64-setup.exe) |
+          | Windows x64 (Installer) | [Download EXE](https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/Grok.Build.BYOK_${VERSION}_x64-setup.exe) |
           | Windows x64 (Portable) | [Download ZIP](https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/cursor-byok-${VERSION}-windows-amd64.zip) |
 
           The other files in Assets, including signature files (.sig), latest.json and portable-latest.json, are used by automatic updates. macOS packages are ad-hoc signed and are not Apple-notarized.
