@@ -19,7 +19,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 171,
+          "line": 173,
           "column": 14
         }
       ]
@@ -98,7 +98,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 132,
+          "line": 134,
           "column": 16
         }
       ]
@@ -539,7 +539,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 124,
+          "line": 131,
           "column": 56
         }
       ]
@@ -563,7 +563,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 156,
+          "line": 158,
           "column": 51
         }
       ]
@@ -693,7 +693,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 169,
+          "line": 171,
           "column": 16
         }
       ]
@@ -766,7 +766,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 159,
+          "line": 161,
           "column": 48
         }
       ]
@@ -1281,7 +1281,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 175,
+          "line": 177,
           "column": 24
         }
       ]
@@ -1624,7 +1624,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 118,
+          "line": 125,
           "column": 28
         }
       ]
@@ -1830,7 +1830,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 117,
+          "line": 124,
           "column": 17
         },
         {
@@ -2290,7 +2290,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 156,
+          "line": 158,
           "column": 39
         }
       ]
@@ -2352,7 +2352,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 195,
+          "line": 197,
           "column": 14
         }
       ]
@@ -2612,17 +2612,15 @@
         }
       ]
     },
-    "5d59857bf039cac9": {
-      "source": "Cursor 助手 v{version}",
-      "kind": "template",
-      "placeholders": [
-        "version"
-      ],
+    "5c9e8c423a2f7fec": {
+      "source": "登录系统后自动启动 Grok Build BYOK。",
+      "kind": "text",
+      "placeholders": [],
       "refs": [
         {
-          "file": "shell/AppHeader.tsx",
-          "line": 34,
-          "column": 18
+          "file": "features/settings/AppLifecycleSettingsCard.tsx",
+          "line": 131,
+          "column": 17
         }
       ]
     },
@@ -2803,17 +2801,17 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 176,
+          "line": 178,
           "column": 96
         },
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 183,
+          "line": 185,
           "column": 95
         },
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 190,
+          "line": 192,
           "column": 89
         },
         {
@@ -4350,7 +4348,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 118,
+          "line": 125,
           "column": 40
         }
       ]
@@ -4548,7 +4546,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 159,
+          "line": 161,
           "column": 61
         }
       ]
@@ -5267,7 +5265,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 149,
+          "line": 151,
           "column": 16
         }
       ]
@@ -5664,18 +5662,6 @@
           "file": "features/plugins/PluginManagementPage.tsx",
           "line": 188,
           "column": 20
-        }
-      ]
-    },
-    "d34335433395cd3a": {
-      "source": "登录系统后自动启动 Cursor BYOK。",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 131,
-          "column": 17
         }
       ]
     },
@@ -6454,7 +6440,7 @@
       "refs": [
         {
           "file": "features/models/CursorDiagnosticsModal.tsx",
-          "line": 115,
+          "line": 121,
           "column": 12
         }
       ]

@@ -1,6 +1,6 @@
 <div align="center">
 
-# cursor-byok
+# Grok Build BYOK
 
 Bring your own model APIs to Cursor.
 
@@ -12,13 +12,13 @@ Bring your own model APIs to Cursor.
 
 </div>
 
-![Connect cursor-byok to a wide range of model APIs](./images/en-brand-1.png)
+![Connect Grok Build BYOK to a wide range of model APIs](./images/en-brand-1.png)
 
-![cursor-byok dashboard](./images/en-home-1.png)
+![Grok Build BYOK dashboard](./images/en-home-1.png)
 
 ## About
 
-cursor-byok is an open-source local model gateway for Cursor. Connect your own OpenAI- and Anthropic-compatible APIs while keeping Agent capabilities such as tool calling, Skills, MCP, and multi-turn conversations.
+Grok Build BYOK is an open-source local model gateway for Cursor. Connect your own OpenAI- and Anthropic-compatible APIs while keeping Agent capabilities such as tool calling, Skills, MCP, and multi-turn conversations.
 
 ## Features
 
@@ -28,7 +28,7 @@ cursor-byok is an open-source local model gateway for Cursor. Connect your own O
 - **Session metrics:** Track token usage, cache hits, and conversation activity.
 - **Cross-platform:** Available for macOS, Windows, and Linux.
 
-![cursor-byok model settings](./images/en-model-1.png)
+![Grok Build BYOK model settings](./images/en-model-1.png)
 
 ## How It Works
 
@@ -37,20 +37,20 @@ Cursor client
     │
     │ Agent requests and tool results
     ▼
-cursor-byok local service
+Grok Build BYOK local service
     │
     │ OpenAI- / Anthropic-compatible requests
     ▼
 Your model API
 ```
 
-cursor-byok handles protocol adaptation, model request forwarding, tool-call coordination, and conversation state on your machine. API keys and application settings are stored locally; requests are still sent to the model provider you configure.
+Grok Build BYOK handles protocol adaptation, model request forwarding, tool-call coordination, and conversation state on your machine. API keys and application settings are stored locally; requests are still sent to the model provider you configure.
 
 ## Why This Project
 
 Many Agent products bundle their tool capabilities with a fixed set of models, subscriptions, and billing options, leaving users limited to the channels offered by the platform.
 
-cursor-byok is built to return model choice to the user. Developers can make full use of the APIs and credits they already have, choose the models and providers that fit their needs, and self-host related services when required.
+Grok Build BYOK is built to return model choice to the user. Developers can make full use of the APIs and credits they already have, choose the models and providers that fit their needs, and self-host related services when required.
 
 ## Acknowledgements
 

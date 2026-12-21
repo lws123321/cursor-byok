@@ -1,6 +1,6 @@
 <div align="center">
 
-# cursor-byok
+# Grok Build BYOK
 
 在 Cursor 中使用你自己的模型 API。
 
@@ -12,13 +12,13 @@
 
 </div>
 
-![将 cursor-byok 连接到多种模型 API](./images/en-brand-1.png)
+![将 Grok Build BYOK 连接到多种模型 API](./images/en-brand-1.png)
 
-![cursor-byok 控制面板](./images/en-home-1.png)
+![Grok Build BYOK 控制面板](./images/en-home-1.png)
 
 ## 项目简介
 
-cursor-byok 是一个开源的本地 Cursor 模型网关。连接你自己的 OpenAI、Anthropic 兼容 API，继续使用工具调用、Skills、MCP 和多轮对话等 Agent 能力。
+Grok Build BYOK 是一个开源的本地 Cursor 模型网关。连接你自己的 OpenAI、Anthropic 兼容 API，继续使用工具调用、Skills、MCP 和多轮对话等 Agent 能力。
 
 ## 主要功能
 
@@ -28,7 +28,7 @@ cursor-byok 是一个开源的本地 Cursor 模型网关。连接你自己的 Op
 - **会话指标**：查看 Token 用量、缓存命中和对话活动。
 - **跨平台运行**：支持 macOS、Windows 和 Linux。
 
-![cursor-byok 模型设置](./images/en-model-1.png)
+![Grok Build BYOK 模型设置](./images/en-model-1.png)
 
 ## 工作原理
 
@@ -37,20 +37,20 @@ Cursor 客户端
     │
     │ Agent 请求与工具结果
     ▼
-cursor-byok 本地服务
+Grok Build BYOK 本地服务
     │
     │ OpenAI / Anthropic 兼容请求
     ▼
 你配置的模型 API
 ```
 
-cursor-byok 在本机处理协议适配、模型请求转发、工具调用协调和会话状态。API Key 与应用设置保存在本地；模型请求仍会发送到你配置的服务商。
+Grok Build BYOK 在本机处理协议适配、模型请求转发、工具调用协调和会话状态。API Key 与应用设置保存在本地；模型请求仍会发送到你配置的服务商。
 
 ## 项目初衷
 
 许多 Agent 产品将工具能力与固定的模型、订阅和计费方案绑定，用户只能使用平台提供的模型通道。
 
-cursor-byok 希望将模型选择权交还给用户。开发者可以充分利用已有的 API 和额度，选择适合自己的模型与服务商，并在需要时自行部署相关服务。
+Grok Build BYOK 希望将模型选择权交还给用户。开发者可以充分利用已有的 API 和额度，选择适合自己的模型与服务商，并在需要时自行部署相关服务。
 
 ## 致谢
 
