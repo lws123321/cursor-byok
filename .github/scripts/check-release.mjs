@@ -13,7 +13,7 @@ const version = desktop.version;
 assert.match(version, /^\d+\.\d+\.\d+$/, "desktop version must be stable SemVer");
 assert.equal(
   read(`.github/release-notes/${version}.md`).split(/\r?\n/, 1)[0],
-  `# Cursor BYOK v${version}`,
+  `# Grok Build BYOK v${version}`,
   "release notes must exist and match the desktop version",
 );
 for (const [name, actual] of Object.entries({
